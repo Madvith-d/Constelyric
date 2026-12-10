@@ -181,20 +181,33 @@ async def media_loop():
 _BUS = None                                    # session-bus connection (dbus-next)
 _DBUS_LOOP = None                             # the media thread's asyncio loop
 _AWAKE_COOKIE = None                          # org.freedesktop.ScreenSaver inhibit cookie
+_DBUS_PROXIES = {}                            # bus name -> org.freedesktop.DBus.Properties proxy
+
+
+async def _properties_proxy(bus, name, path):
+    """An org.freedesktop.DBus.Properties proxy for a bus name (introspected + cached)."""
+    key = (name, path)
+    if key not in _DBUS_PROXIES:
+        node = await bus.introspect(name, path)
+        obj = bus.get_proxy_object(name, path, node)
+        _DBUS_PROXIES[key] = obj.get_interface("org.freedesktop.DBus.Properties")
+    return _DBUS_PROXIES[key]
 
 
 async def _mpris_players(bus):
     """[(name, status, metadata, position_seconds)] for every running MPRIS player."""
+    from dbus_next import Message, MessageType
     out = []
-    dbus_obj = bus.get_proxy_object("org.freedesktop.DBus", "/org/freedesktop/DBus")
-    dbus_iface = dbus_obj.get_interface("org.freedesktop.DBus")
-    names = [n for n in await dbus_iface.call_list_names() if n.startswith("org.mpris.MediaPlayer2.")]
+    reply = await bus.call(Message(destination="org.freedesktop.DBus", path="/org/freedesktop/DBus",
+                                    interface="org.freedesktop.DBus", member="ListNames",
+                                    message_type=MessageType.METHOD_CALL))
+    names = [n for n in reply.body[0] if n.startswith("org.mpris.MediaPlayer2.")]
     for name in names:
         try:
-            obj = bus.get_proxy_object(name, "/org/mpris/MediaPlayer2")
-            props = obj.get_interface("org.freedesktop.DBus.Properties")
+            props = await _properties_proxy(bus, name, "/org/mpris/MediaPlayer2")
             status = (await props.call_get("org.mpris.MediaPlayer2.Player", "PlaybackStatus")).value
             meta = (await props.call_get("org.mpris.MediaPlayer2.Player", "Metadata")).value
+            meta = {k: v.value for k, v in meta.items()}
             pos = (await props.call_get("org.mpris.MediaPlayer2.Player", "Position")).value
             out.append((name, status, meta, max(pos, 0) / 1_000_000))
         except Exception:
@@ -208,7 +221,8 @@ async def _linux_set_awake(on):
     if _BUS is None:
         return
     try:
-        obj = _BUS.get_proxy_object("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver")
+        node = await _BUS.introspect("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver")
+        obj = _BUS.get_proxy_object("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", node)
         iface = obj.get_interface("org.freedesktop.ScreenSaver")
         if on and _AWAKE_COOKIE is None:
             _AWAKE_COOKIE = await iface.call_inhibit("Constelyric", "Lyrics display")
@@ -224,6 +238,7 @@ async def media_loop_linux():
     global _BUS, _DBUS_LOOP
     try:
         from dbus_next.aio import MessageBus
+        from dbus_next.constants import BusType
     except ImportError:
         print("media: dbus-next not installed - media detection disabled "
               "(pip install dbus-next)")
@@ -231,7 +246,7 @@ async def media_loop_linux():
     _DBUS_LOOP = asyncio.get_running_loop()
     while _BUS is None:                             # the session bus may not be up yet
         try:
-            _BUS = await MessageBus(bus_type="session").connect()
+            _BUS = await MessageBus(bus_type=BusType.SESSION).connect()
         except Exception:
             print("media: no session D-Bus yet - retrying in 5s")
             await asyncio.sleep(5)

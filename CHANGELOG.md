@@ -7,6 +7,9 @@
   the `org.freedesktop.ScreenSaver` D-Bus API instead of `SetThreadExecutionState`.
 - **Linux packages** - releases now ship an AppImage, a `.deb` (Debian/Ubuntu), an `.rpm` (Fedora/RHEL/openSUSE)
   and an Arch Linux package (`packaging/linux/`, built by `.github/workflows/release-linux.yml`).
+- **Fixed on Linux** - the MPRIS backend could never connect (wrong `bus_type`), proxies were created without
+  introspection and metadata `Variant` values were not unwrapped, so no player was ever detected; the overlay
+  window stayed empty. Now verified end-to-end against a real D-Bus session bus with a mock MPRIS player.
 - **New style: Fisheye** - one word at a time (previous small and italic, current big, next as an orange box), words
   glide a slot at a time with motion blur and a stretch, the first word of a new line waits as an orange block, small
   icons beside matching words, and an optional lock-screen clock. Optional album-art backdrop.
