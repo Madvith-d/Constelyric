@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Linux support** - the media session now follows MPRIS over D-Bus (Spotify, browsers, VLC, mpv, ...),
+  settings and custom word icons live under `~/.config/Constelyric/`, and the display is kept awake via
+  the `org.freedesktop.ScreenSaver` D-Bus API instead of `SetThreadExecutionState`.
+- **Linux packages** - releases now ship an AppImage, a `.deb` (Debian/Ubuntu), an `.rpm` (Fedora/RHEL/openSUSE)
+  and an Arch Linux package (`packaging/linux/`, built by `.github/workflows/release-linux.yml`).
 - **New style: Fisheye** - one word at a time (previous small and italic, current big, next as an orange box), words
   glide a slot at a time with motion blur and a stretch, the first word of a new line waits as an orange block, small
   icons beside matching words, and an optional lock-screen clock. Optional album-art backdrop.

@@ -1,0 +1,27 @@
+# Maintainer: Constelyric contributors
+# Builds Constelyric from source as a lightweight package (pure Python + system Qt).
+# For a binary, grab the AppImage/deb/rpm from GitHub Releases instead.
+#
+# For AUR use, replace the source array with the release tarball, e.g.:
+#   source=("$pkgname-$pkgver.tar.gz::https://github.com/Madvith-d/Constelyric/archive/refs/tags/v$pkgver.tar.gz")
+#   sha256sums=('SKIP')   # pin this for the AUR
+
+pkgname=constelyric
+pkgver=1.1.1
+pkgrel=1
+pkgdesc="Word-by-word lyrics that bloom into constellations on your screen"
+arch=(any)
+url="https://github.com/Madvith-d/Constelyric"
+license=(GPL3)
+depends=(python python-pyqt6 python-requests python-dbus-next)
+source=("constelyric.py" "lyric_text.py" "lyrics_sources.py" "symbols.py"
+        "constelyric.sh" "constelyric.desktop" "constelyric.png")
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+
+package() {
+  install -Dm644 -t "$pkgdir/usr/lib/constelyric" \
+    "$srcdir/constelyric.py" "$srcdir/lyric_text.py" "$srcdir/lyrics_sources.py" "$srcdir/symbols.py"
+  install -Dm755 "$srcdir/constelyric.sh" "$pkgdir/usr/bin/constelyric"
+  install -Dm644 "$srcdir/constelyric.desktop" "$pkgdir/usr/share/applications/constelyric.desktop"
+  install -Dm644 "$srcdir/constelyric.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/constelyric.png"
+}

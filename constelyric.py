@@ -1,8 +1,9 @@
 """
-Constelyric - word-by-word lyrics that bloom into constellations on your Windows screen.
+Constelyric - word-by-word lyrics that bloom into constellations on your screen.
 
 Click the tray icon to open the panel. Works with anything that reports to the
-Windows media controls (Spotify, Apple Music, browsers, VLC, ...).
+system media controls - SMTC on Windows (Spotify, Apple Music, browsers, VLC, ...)
+or MPRIS on Linux (Spotify, browsers, VLC, mpv, ...).
 Lyrics: LRCLIB (line-synced); word timings are estimated within each line.
 """
 import asyncio
@@ -30,11 +31,14 @@ from PyQt6.QtWidgets import (QApplication, QColorDialog, QFrame, QGraphicsDropSh
                              QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QSystemTrayIcon,
                              QVBoxLayout, QWidget)
 
-from winsdk.windows.media.control import (
-    GlobalSystemMediaTransportControlsSessionManager as SessionManager,
-    GlobalSystemMediaTransportControlsSessionPlaybackStatus as PlayStatus,
-)
-from winsdk.windows.storage.streams import DataReader
+IS_WINDOWS = sys.platform.startswith("win")
+
+if IS_WINDOWS:
+    from winsdk.windows.media.control import (
+        GlobalSystemMediaTransportControlsSessionManager as SessionManager,
+        GlobalSystemMediaTransportControlsSessionPlaybackStatus as PlayStatus,
+    )
+    from winsdk.windows.storage.streams import DataReader
 
 from lyric_text import clean_word, code_segments, typed_text
 from symbols import symbol_for
@@ -45,14 +49,18 @@ APP_VERSION = "1.1.1"                      # stamped automatically from the git 
 GITHUB_REPO = "rajbhar-rohit/Constelyric"   # stamped automatically in CI; edit if building by hand
 UA = {"User-Agent": "Constelyric/1.0 (open-source lyrics app)"}
 ES_CONTINUOUS, ES_DISPLAY_REQUIRED = 0x80000000, 0x00000002
-FONT_FAMILIES = ["Segoe UI Variable Text", "Segoe UI", "Nirmala UI", "Arial"]
+if IS_WINDOWS:
+    FONT_FAMILIES = ["Segoe UI Variable Text", "Segoe UI", "Nirmala UI", "Arial"]
+else:
+    FONT_FAMILIES = ["Inter", "Noto Sans", "DejaVu Sans", "Liberation Sans", "Arial"]
 
 
 # --------------------------------------------------------------------------
-# Settings (saved to %APPDATA%\Constelyric\settings.json)
+# Settings (Windows: %APPDATA%\Constelyric\settings.json - Linux: ~/.config/Constelyric/settings.json)
 # --------------------------------------------------------------------------
 class Settings(dict):
-    _ROOT = Path(os.environ.get("APPDATA", str(Path.home())))
+    _ROOT = (Path(os.environ.get("APPDATA", str(Path.home()))) if IS_WINDOWS
+             else Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))))
     PATH = _ROOT / "Constelyric" / "settings.json"
     _OLD = _ROOT / "LyricFlow" / "settings.json"          # pre-rename builds
     DEFAULTS = {"style": "Stack", "show": True, "auto": True, "awake": True, "glow": True,
@@ -122,6 +130,7 @@ def dominant_color(data: bytes):
 
 
 async def media_loop():
+    """Windows: follow the system media session (SMTC)."""
     mgr = await SessionManager.request_async()
     while True:
         try:
@@ -166,13 +175,124 @@ async def media_loop():
         await asyncio.sleep(0.25)
 
 
+# --------------------------------------------------------------------------
+# Linux: MPRIS players over D-Bus (Spotify, browsers, VLC, mpv, ...)
+# --------------------------------------------------------------------------
+_BUS = None                                    # session-bus connection (dbus-next)
+_DBUS_LOOP = None                             # the media thread's asyncio loop
+_AWAKE_COOKIE = None                          # org.freedesktop.ScreenSaver inhibit cookie
+
+
+async def _mpris_players(bus):
+    """[(name, status, metadata, position_seconds)] for every running MPRIS player."""
+    out = []
+    dbus_obj = bus.get_proxy_object("org.freedesktop.DBus", "/org/freedesktop/DBus")
+    dbus_iface = dbus_obj.get_interface("org.freedesktop.DBus")
+    names = [n for n in await dbus_iface.call_list_names() if n.startswith("org.mpris.MediaPlayer2.")]
+    for name in names:
+        try:
+            obj = bus.get_proxy_object(name, "/org/mpris/MediaPlayer2")
+            props = obj.get_interface("org.freedesktop.DBus.Properties")
+            status = (await props.call_get("org.mpris.MediaPlayer2.Player", "PlaybackStatus")).value
+            meta = (await props.call_get("org.mpris.MediaPlayer2.Player", "Metadata")).value
+            pos = (await props.call_get("org.mpris.MediaPlayer2.Player", "Position")).value
+            out.append((name, status, meta, max(pos, 0) / 1_000_000))
+        except Exception:
+            continue
+    return out
+
+
+async def _linux_set_awake(on):
+    """Inhibit (or release) the desktop screensaver / display idle via D-Bus."""
+    global _AWAKE_COOKIE
+    if _BUS is None:
+        return
+    try:
+        obj = _BUS.get_proxy_object("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver")
+        iface = obj.get_interface("org.freedesktop.ScreenSaver")
+        if on and _AWAKE_COOKIE is None:
+            _AWAKE_COOKIE = await iface.call_inhibit("Constelyric", "Lyrics display")
+        elif not on and _AWAKE_COOKIE is not None:
+            await iface.call_un_inhibit(_AWAKE_COOKIE)
+            _AWAKE_COOKIE = None
+    except Exception:
+        pass                                   # no screensaver service; never fatal
+
+
+async def media_loop_linux():
+    """Linux: follow the most relevant MPRIS player (a playing one wins)."""
+    global _BUS, _DBUS_LOOP
+    try:
+        from dbus_next.aio import MessageBus
+    except ImportError:
+        print("media: dbus-next not installed - media detection disabled "
+              "(pip install dbus-next)")
+        return
+    _DBUS_LOOP = asyncio.get_running_loop()
+    while _BUS is None:                             # the session bus may not be up yet
+        try:
+            _BUS = await MessageBus(bus_type="session").connect()
+        except Exception:
+            print("media: no session D-Bus yet - retrying in 5s")
+            await asyncio.sleep(5)
+    await _linux_set_awake(S["awake"])
+    while True:
+        try:
+            players = await _mpris_players(_BUS)
+            players.sort(key=lambda p: p[1].lower() != "playing")   # playing players first
+            if players:
+                _, status, meta, pos = players[0]
+                title = str(meta.get("xesam:title", "") or "")
+                artists = meta.get("xesam:artist", ()) or ()
+                artist = artists[0] if artists else ""
+                key = (artist, title)
+                if key != STATE.key and title:
+                    STATE.key, STATE.lines = key, []
+                    STATE.title, STATE.artist = title, artist
+                    STATE.status, STATE.palette, STATE.art = "searching", None, None
+                    STATE.source, STATE.word_synced = "", False
+                    dur = (meta.get("mpris:length", 0) or 0) / 1_000_000
+                    art_url = str(meta.get("mpris:artUrl", "") or "")
+                    try:
+                        if art_url.startswith("file://"):
+                            STATE.art = Path(art_url[7:]).read_bytes()
+                        elif art_url.startswith("http"):
+                            STATE.art = requests.get(art_url, headers=UA, timeout=8).content
+                        if STATE.art:
+                            STATE.palette = dominant_color(STATE.art)
+                    except Exception:
+                        pass
+                    res = await asyncio.to_thread(find_lyrics, artist, title, dur, S)
+                    if key == STATE.key:
+                        STATE.lines = res.lines if res else []
+                        STATE.source = res.source if res else ""
+                        STATE.word_synced = bool(res and res.word_synced)
+                        STATE.status = "found" if res else "none"
+                STATE.playing = status.lower() == "playing"
+                if STATE.key:
+                    STATE.pos, STATE.stamp = max(pos, 0), time.monotonic()
+                if not title:
+                    STATE.key, STATE.lines, STATE.playing, STATE.status = None, [], False, "idle"
+                    STATE.title = STATE.artist = ""
+            else:
+                STATE.key, STATE.lines, STATE.playing, STATE.status = None, [], False, "idle"
+                STATE.title = STATE.artist = ""
+        except Exception as e:
+            print("media error:", e)
+        await asyncio.sleep(0.25)
+
+
 def start_media_thread():
-    threading.Thread(target=lambda: asyncio.run(media_loop()), daemon=True).start()
+    loop = media_loop if IS_WINDOWS else media_loop_linux
+    threading.Thread(target=lambda: asyncio.run(loop()), daemon=True).start()
 
 
 def apply_awake():
-    flags = ES_CONTINUOUS | (ES_DISPLAY_REQUIRED if S["awake"] else 0)
-    ctypes.windll.kernel32.SetThreadExecutionState(flags)
+    if IS_WINDOWS:
+        flags = ES_CONTINUOUS | (ES_DISPLAY_REQUIRED if S["awake"] else 0)
+        ctypes.windll.kernel32.SetThreadExecutionState(flags)
+    elif _DBUS_LOOP and _BUS:
+        asyncio.run_coroutine_threadsafe(_linux_set_awake(S["awake"]), _DBUS_LOOP)
 
 
 # --------------------------------------------------------------------------
@@ -1579,8 +1699,9 @@ class Updater(QObject):
             else:
                 d = r.json()
                 tag = str(d.get("tag_name", ""))
+                asset_re = r"setup.*\.exe$" if IS_WINDOWS else r"\.AppImage$"
                 setup = next((a["browser_download_url"] for a in d.get("assets", [])
-                              if re.search(r"setup.*\.exe$", a.get("name", ""), re.I)), d.get("html_url"))
+                              if re.search(asset_re, a.get("name", ""), re.I)), d.get("html_url"))
                 out.update(state="new" if is_newer(tag, APP_VERSION) else "latest",
                            version=tag.lstrip("vV"), notes=d.get("body") or "", url=setup)
         except Exception as e:
