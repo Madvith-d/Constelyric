@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Constelyric
+GenericName=Lyrics
+Comment=Word-by-word lyrics that bloom into constellations
+Exec=constelyric
+Icon=constelyric
+Terminal=false
+Categories=AudioVideo;Audio;Music;
+StartupWMClass=constelyric
+Keywords=lyrics;music;karaoke;spotify;constellation;
