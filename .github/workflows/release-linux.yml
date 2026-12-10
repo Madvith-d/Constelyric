@@ -1,0 +1,141 @@
+name: Build & Release (Linux)
+
+on:
+  push:
+    tags: ['v*']          # e.g. git tag v1.0.0 && git push --tags
+  workflow_dispatch:       # or run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Run tests
+        run: python -m unittest tests.test_sources tests.test_text
+
+      - name: Work out version
+        id: ver
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0"; fi
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp version and repo into the app
+        run: python tools/set_version.py ${{ steps.ver.outputs.v }}
+
+      - name: Build app (PyInstaller)
+        run: pyinstaller --noconfirm --noconsole --name constelyric --collect-all PyQt6 constelyric.py
+
+      - name: Stage deb tree and AppDir
+        run: VERSION=${{ steps.ver.outputs.v }} packaging/linux/stage.sh
+
+      - name: Build .deb
+        run: |
+          chmod 755 dist/stage/usr/bin/constelyric dist/stage/opt/Constelyric/constelyric
+          dpkg-deb --root-owner-group --build dist/stage "dist/constelyric_${{ steps.ver.outputs.v }}_amd64.deb"
+
+      - name: Build .rpm
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q rpm ruby-full
+          sudo gem install fpm --no-document
+          fpm -s dir -t rpm -n constelyric -v ${{ steps.ver.outputs.v }} --iteration 1 -a x86_64 \
+            --license GPL-3.0-only --url https://github.com/Madvith-d/Constelyric \
+            --description "Word-by-word lyrics that bloom into constellations on your screen" \
+            --depends libgl1 --depends libegl1 --depends libxkbcommon0 --depends libxkbcommon-x11-0 \
+            --depends libxcb-cursor0 --depends libxcb-icccm4 --depends libxcb-image0 \
+            --depends libxcb-keysyms1 --depends libxcb-randr0 --depends libxcb-render0 \
+            --depends libxcb-shape0 --depends libxcb-shm0 --depends libxcb-sync1 \
+            --depends libxcb-xfixes0 --depends libxcb-xkb1 --depends libxcb1 \
+            --depends libx11-6 --depends libx11-xcb1 --depends libxext6 --depends libxfixes3 \
+            --depends libxrender1 --depends libsm6 --depends libice6 --depends libglib2.0-0 \
+            --depends libdbus-1-3 --depends libfontconfig1 --depends libfreetype6 \
+            --exclude DEBIAN \
+            -p "dist/constelyric-${{ steps.ver.outputs.v }}-1.x86_64.rpm" \
+            dist/stage/=/
+
+      - name: Build AppImage
+        run: |
+          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          chmod +x linuxdeploy-x86_64.AppImage
+          export ARCH=x86_64
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          export OUTPUT="dist/Constelyric-${{ steps.ver.outputs.v }}-x86_64.AppImage"
+          ./linuxdeploy-x86_64.AppImage --appdir dist/AppDir \
+            --desktop-file packaging/linux/constelyric.desktop \
+            --icon-file packaging/linux/constelyric.png \
+            --output appimage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Constelyric-linux
+          path: |
+            dist/constelyric_*_amd64.deb
+            dist/constelyric-*.x86_64.rpm
+            dist/Constelyric-*-x86_64.AppImage
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/constelyric_*_amd64.deb
+            dist/constelyric-*.x86_64.rpm
+            dist/Constelyric-*-x86_64.AppImage
+
+  arch:
+    runs-on: ubuntu-latest
+    needs: linux
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Install git
+        run: pacman -Syu --noconfirm git
+
+      - name: Work out version
+        id: ver
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.0"; fi
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch sources
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/repo
+          else
+            git clone --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/repo
+          fi
+
+      - name: Build Arch package
+        run: |
+          mkdir -p /build && cd /build
+          cp /tmp/repo/packaging/linux/{PKGBUILD,constelyric.sh,constelyric.desktop,constelyric.png} .
+          cp /tmp/repo/{constelyric.py,lyric_text.py,lyrics_sources.py,symbols.py} .
+          sed -i "s/^pkgver=.*/pkgver=${{ steps.ver.outputs.v }}/" PKGBUILD
+          useradd -m builder && chown -R builder /build
+          su builder -c "makepkg --nodeps"
+          ls -l constelyric-*.pkg.tar.*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Constelyric-arch
+          path: /build/constelyric-*.pkg.tar.*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: /build/constelyric-*.pkg.tar.*

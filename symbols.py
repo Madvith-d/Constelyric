@@ -133,7 +133,11 @@ for _key, (_anim, _words) in CONCEPTS.items():
                 _CJK.append((_k, _glyph))
 
 try:                                                    # user additions
-    _user = Path(os.environ.get("APPDATA", str(Path.home()))) / "Constelyric" / "icons.json"
+    if os.name == "nt":
+        _cfg = Path(os.environ.get("APPDATA", str(Path.home())))
+    else:
+        _cfg = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config")))
+    _user = _cfg / "Constelyric" / "icons.json"
     for _w, _g in json.loads(_user.read_text(encoding="utf-8")).items():
         _INDEX[norm(_w)] = _g
 except Exception:
