@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IPR Quiz — HU1006-1 | Interactive Practice</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* ---------- Scrollbars ---------- */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+
+    /* ---------- Aurora background ---------- */
+    .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    .blob { position: absolute; border-radius: 9999px; filter: blur(90px); opacity: 0.55; will-change: transform; }
+    .blob-1 { width: 44vmax; height: 44vmax; top: -12vmax; left: -10vmax; background: radial-gradient(circle at 30% 30%, rgba(245, 158, 11, 0.55), transparent 65%); animation: blobFloat1 26s ease-in-out infinite; }
+    .blob-2 { width: 38vmax; height: 38vmax; top: 30%; right: -14vmax; background: radial-gradient(circle at 60% 40%, rgba(16, 185, 129, 0.5), transparent 65%); animation: blobFloat2 32s ease-in-out infinite; }
+    .blob-3 { width: 40vmax; height: 40vmax; bottom: -16vmax; left: 28%; background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.45), transparent 65%); animation: blobFloat3 38s ease-in-out infinite; }
+    .dark .blob { opacity: 0.4; }
+    @keyframes blobFloat1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(6vmax, 4vmax) scale(1.15); } }
+    @keyframes blobFloat2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-5vmax, 6vmax) scale(1.1); } }
+    @keyframes blobFloat3 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-7vmax, -5vmax) scale(1.2); } }
+
+    /* ---------- Glass surfaces ---------- */
+    .glass { background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(15, 23, 42, 0.08); }
+    .dark .glass { background: rgba(17, 24, 39, 0.66); border-color: rgba(148, 163, 184, 0.14); }
+
+    /* ---------- Entrance animations ---------- */
+    @keyframes popIn { 0% { opacity: 0; transform: translateY(10px) scale(0.97); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    .animate-pop { animation: popIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes cardIn {
+      0% { opacity: 0; transform: translateY(26px) rotateX(6deg) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) rotateX(0) scale(1); }
+    }
+    .q-enter { animation: cardIn 0.45s cubic-bezier(0.22, 1.4, 0.36, 1) forwards; transform-origin: 50% 20%; }
+
+    @keyframes optionIn { 0% { opacity: 0; transform: translateX(-22px); } 100% { opacity: 1; transform: translateX(0); } }
+    .opt-in { animation: optionIn 0.4s cubic-bezier(0.22, 1.2, 0.36, 1) both; }
+
+    @keyframes shake {
+      10%, 90% { transform: translateX(-2px); }
+      20%, 80% { transform: translateX(4px); }
+      30%, 50%, 70% { transform: translateX(-7px); }
+      40%, 60% { transform: translateX(7px); }
+    }
+    .animate-shake { animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+
+    @keyframes pulseOk {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 16px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .animate-pulse-ok { animation: pulseOk 0.7s ease-out 1; }
+
+    @keyframes flamePop { 0% { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.35); } 100% { transform: scale(1); opacity: 1; } }
+    .flame-pop { animation: flamePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+    @keyframes toastIn { 0% { opacity: 0; transform: translate(-50%, 18px); } 12% { opacity: 1; transform: translate(-50%, 0); } 88% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 14px); } }
+    .animate-toast { animation: toastIn 2.8s ease forwards; }
+
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .progress-shimmer {
+      background-image: linear-gradient(110deg, rgba(255,255,255,0) 33%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 66%);
+      background-size: 200% 100%;
+      animation: shimmer 2.2s linear infinite;
+    }
+
+    /* ---------- Sound + sessions buttons ---------- */
+    @keyframes soundWave { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
+    .sound-wave-bar { animation: soundWave 0.9s ease-in-out infinite; transform-origin: bottom; }
+
+    .chip-active { background: linear-gradient(135deg, #f59e0b, #f97316); color: #0f172a; border-color: transparent; box-shadow: 0 6px 18px -6px rgba(245, 158, 11, 0.7); }
+
+    .btn-press { transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease; }
+    .btn-press:hover { transform: translateY(-2px); }
+    .btn-press:active { transform: translateY(1px) scale(0.98); }
+
+    .stagger-child { opacity: 0; }
+
+    @keyframes screenPulse { 0% { opacity: 0; } 30% { opacity: 0.35; } 100% { opacity: 0; } }
+    .screen-pulse { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 40%, rgba(245, 158, 11, 0.35), transparent 60%); }
+    .screen-pulse.go { animation: screenPulse 0.7s ease-out 1; }
+  </style>
+</head>
+<body class="bg-[#F6F7FB] text-slate-900 dark:bg-[#080B14] dark:text-slate-100 font-sans min-h-screen flex flex-col pb-24 lg:pb-8 antialiased">
+
+  <!-- Ambient layers -->
+  <div class="aurora">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+  <div id="screenPulse" class="screen-pulse"></div>
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Friend Challenge Banner -->
+  <div id="challengeBanner" class="hidden bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-slate-950 px-4 py-2.5 shadow-md relative z-40">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-extrabold">
+      <div class="flex items-center gap-2">
+        <span class="text-base">🏆</span>
+        <span id="challengeBannerText">Challenge incoming: Beat their score!</span>
+      </div>
+      <button id="dismissChallengeBtn" class="px-2 py-0.5 rounded-md bg-slate-950 text-white text-xs font-bold hover:opacity-80">✕</button>
+    </div>
+  </div>
+
+  <!-- Active Practice Session Banner -->
+  <div id="sessionBanner" class="hidden relative z-40 bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white shadow-lg">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="text-lg">🎯</span>
+        <div class="min-w-0">
+          <div id="sessionBannerName" class="text-sm font-extrabold truncate">Session</div>
+          <div class="text-[11px] font-bold opacity-85 font-mono"><span id="sessionBannerProgress">0/0</span> answered • <span id="sessionBannerScore">0 correct</span></div>
+        </div>
+      </div>
+      <button id="exitSessionBtn" class="btn-press shrink-0 px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-extrabold">✕ End Session</button>
+    </div>
+    <div class="h-1 bg-white/20">
+      <div id="sessionBannerFill" class="h-full bg-white/90 rounded-r-full transition-all duration-500" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 glass border-b border-slate-900/10 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-mono font-extrabold text-sm sm:text-base shadow-lg shadow-amber-500/30 shrink-0">
+          IPR
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">IPR Interactive Quiz</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">330 MCQs • Units 1, 2 &amp; 3</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="headerScoreBtn" title="View Scorecard" class="btn-press flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl glass font-mono text-xs font-bold">
+          <span class="text-emerald-600 dark:text-emerald-400" id="statCorrect">✓0</span>
+          <span class="text-slate-300 dark:text-slate-600">|</span>
+          <span class="text-rose-600 dark:text-rose-400" id="statWrong">✕0</span>
+          <span id="streakBadge" class="hidden sm:inline-flex items-center text-amber-600 dark:text-amber-400 ml-1">🔥0</span>
+        </button>
+
+        <button id="openSessionsBtn" class="btn-press inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-extrabold bg-indigo-500 hover:bg-indigo-400 text-white shadow-lg shadow-indigo-500/30">
+          <span>🎯</span>
+          <span class="hidden sm:inline">Sessions</span>
+        </button>
+
+        <button id="openShareModalBtn" class="btn-press inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white shadow-lg shadow-emerald-500/30">
+          <span>↗</span>
+          <span class="hidden sm:inline">Share</span>
+        </button>
+
+        <button id="soundToggle" aria-label="Toggle Sound" title="Toggle sound effects" class="btn-press p-2 rounded-xl glass hover:border-amber-400 transition">
+          <span id="soundOnIcon" class="flex items-end gap-[2px] h-4">
+            <span class="sound-wave-bar w-[3px] h-4 bg-amber-500 rounded-sm"></span>
+            <span class="sound-wave-bar w-[3px] h-4 bg-amber-500 rounded-sm" style="animation-delay:0.15s"></span>
+            <span class="sound-wave-bar w-[3px] h-4 bg-amber-500 rounded-sm" style="animation-delay:0.3s"></span>
+            <span class="sound-wave-bar w-[3px] h-4 bg-amber-500 rounded-sm" style="animation-delay:0.45s"></span>
+          </span>
+          <span id="soundOffIcon" class="hidden text-slate-400 text-sm font-bold">🔇</span>
+        </button>
+
+        <button id="themeToggle" aria-label="Toggle Theme" class="btn-press p-2 rounded-xl glass">
+          <svg class="w-4 h-4 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 pt-4 pb-6">
+
+    <!-- Unit filter chips (study mode only) -->
+    <div id="studyFiltersRow" class="flex items-center gap-2 mb-3">
+      <div id="unitTabs" class="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+        <button data-filter="all" class="filter-btn btn-press shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold">All 330</button>
+        <button data-filter="1" class="filter-btn btn-press shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold">Unit 1 (100)</button>
+        <button data-filter="2" class="filter-btn btn-press shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold">Unit 2 (130)</button>
+        <button data-filter="3" class="filter-btn btn-press shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold">Unit 3 (100)</button>
+        <button data-filter="bookmarked" class="filter-btn btn-press shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold">★ Saved <span id="savedCountBadge">(0)</span></button>
+        <button data-filter="missed" class="filter-btn btn-press shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold">✕ Missed <span id="missedCountBadge">(0)</span></button>
+      </div>
+      <button id="toggleToolsBtn" aria-label="Search and Settings" class="btn-press shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold glass">
+        <span>⚙️</span><span class="hidden sm:inline">Tools &amp; Search</span>
+      </button>
+    </div>
+
+    <!-- Tools drawer -->
+    <section id="toolsDrawer" class="hidden mb-4 glass rounded-2xl p-4 animate-pop">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Search Keyword or #Number</label>
+          <div class="relative">
+            <input type="text" id="searchInput" placeholder="e.g. TRIPS, Patent, or #145..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:border-amber-500 transition" />
+            <span class="w-4 h-4 text-slate-400 absolute left-3 top-2.5">🔍</span>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Custom Question Range (1–330)</label>
+          <div class="flex items-center gap-2">
+            <input type="number" id="rangeStart" min="1" max="330" placeholder="1" class="w-20 px-2.5 py-2 text-xs sm:text-sm rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-mono font-bold" />
+            <span class="text-xs font-bold text-slate-400">to</span>
+            <input type="number" id="rangeEnd" min="1" max="330" placeholder="330" class="w-20 px-2.5 py-2 text-xs sm:text-sm rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-mono font-bold" />
+            <button id="applyRangeBtn" class="btn-press px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 text-xs font-extrabold">Apply</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Mode &amp; Randomizer</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-700">
+              <button id="modePracticeBtn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition">Practice</button>
+              <button id="modeExamBtn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition">Exam</button>
+            </div>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">
+              <input type="checkbox" id="shuffleOptionsToggle" checked class="rounded text-amber-500 focus:ring-amber-500" />
+              <span>Shuffle Opts</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">
+              <input type="checkbox" id="shuffleQuestionsToggle" class="rounded text-amber-500 focus:ring-amber-500" />
+              <span>Shuffle Qs</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="mt-3.5 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-500 dark:text-slate-400">💡 Swipe left/right on the card to switch questions on mobile</span>
+        <div class="flex items-center gap-2">
+          <button id="viewResultsBtn" class="btn-press px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-white">Scorecard &amp; Review</button>
+          <button id="resetProgressBtn" class="btn-press px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500/25">Reset All</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-8 space-y-3.5">
+
+        <!-- Progress -->
+        <div class="glass rounded-2xl px-4 py-3">
+          <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+            <span id="progressLabel" class="font-mono text-slate-700 dark:text-slate-300">Question 1 / 330</span>
+            <span id="answeredLabel" class="font-mono text-amber-600 dark:text-amber-400">0 Answered</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200/70 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="progressBarFill" class="relative h-full bg-gradient-to-r from-amber-400 via-orange-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%">
+              <div class="absolute inset-0 progress-shimmer rounded-full"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question card -->
+        <article id="quizCard" class="glass rounded-3xl p-5 sm:p-8 shadow-xl shadow-slate-900/5 dark:shadow-black/30 transition-all select-none sm:select-auto">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <span id="questionNumberBadge" class="font-mono px-3 py-1 rounded-xl bg-slate-900 text-amber-300 dark:bg-amber-400 dark:text-slate-950 text-xs sm:text-sm font-extrabold">#001</span>
+              <span id="unitBadge" class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-extrabold border border-slate-200 dark:border-slate-700">Unit 1</span>
+              <span id="sessionChip" class="hidden px-3 py-1 rounded-xl bg-indigo-500 text-white text-xs font-extrabold">🎯 Session</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="clearAnswerBtn" class="btn-press px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">Clear</button>
+              <button id="bookmarkBtn" class="btn-press inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-xs font-extrabold">
+                <span id="bookmarkIcon">☆</span>
+                <span id="bookmarkText" class="hidden sm:inline">Save</span>
+              </button>
+            </div>
+          </div>
+
+          <h2 id="questionText" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white leading-snug sm:leading-relaxed mb-6">Loading question...</h2>
+
+          <div id="optionsContainer" class="space-y-3"></div>
+
+          <div id="feedbackBanner" class="hidden mt-5 p-4 rounded-2xl border-2 text-xs sm:text-sm font-bold animate-pop"></div>
+
+          <div class="hidden lg:flex mt-8 pt-5 border-t border-slate-100 dark:border-slate-800 items-center justify-between gap-3">
+            <button id="prevBtnDesktop" class="btn-press inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-extrabold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 disabled:opacity-40 disabled:pointer-events-none">← Previous</button>
+            <button id="openScorecardDesktop" class="btn-press px-4 py-2.5 rounded-xl text-xs font-extrabold glass">📊 View Scorecard</button>
+            <button id="nextBtnDesktop" class="btn-press inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-lg shadow-amber-500/40 disabled:opacity-40 disabled:pointer-events-none">Next Question →</button>
+          </div>
+        </article>
+
+        <!-- Empty state -->
+        <div id="emptyState" class="hidden glass rounded-3xl p-8 text-center animate-pop">
+          <div class="text-3xl mb-2">🔍</div>
+          <p class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mb-1">No matching questions found</p>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-5">Reset your filters or switch back to All 330 questions.</p>
+          <button id="resetFiltersBtn" class="btn-press px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow-lg shadow-amber-500/40">Reset Filters</button>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <aside class="hidden lg:block lg:col-span-4 glass rounded-3xl p-5 sticky top-20">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Quick Jump Grid</h3>
+          <span class="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400" id="desktopGridCount">330 Qs</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Current</div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Correct</div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> Missed</div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> Saved</div>
+        </div>
+        <div id="desktopNavigatorGrid" class="grid grid-cols-6 gap-1.5 max-h-[54vh] overflow-y-auto pr-1"></div>
+      </aside>
+    </div>
+
+    <footer class="mt-8 pt-4 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <span>HU1006-1: Introduction to Intellectual Property Rights • Units 1, 2 &amp; 3</span>
+      <span class="font-mono font-bold">330 questions • offline-ready</span>
+    </footer>
+  </main>
+
+  <!-- Mobile bottom bar -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass border-t border-slate-900/10 dark:border-slate-800 px-3 py-2.5 shadow-lg">
+    <div class="max-w-lg mx-auto grid grid-cols-4 gap-2">
+      <button id="prevBtnMobile" class="btn-press flex flex-col items-center justify-center py-1.5 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-extrabold text-xs disabled:opacity-40">← Prev</button>
+      <button id="openGridModalMobile" class="btn-press flex flex-col items-center justify-center py-1.5 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-extrabold text-xs">⊞ Grid</button>
+      <button id="openScorecardMobile" class="btn-press flex flex-col items-center justify-center py-1.5 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-extrabold text-xs">📊 Score</button>
+      <button id="nextBtnMobile" class="btn-press flex flex-col items-center justify-center py-1.5 px-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs disabled:opacity-40 shadow-lg shadow-amber-500/30">Next →</button>
+    </div>
+  </nav>
+
+  <!-- Grid modal -->
+  <div id="gridModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[82vh] flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Jump to Question</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Tap any number to jump directly</p>
+        </div>
+        <button id="closeGridModalBtn" class="btn-press w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-slate-600 dark:text-slate-300">✕</button>
+      </div>
+      <div id="mobileNavigatorGrid" class="p-4 grid grid-cols-6 sm:grid-cols-8 gap-2 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ================= SESSIONS MODAL ================= -->
+  <div id="sessionsModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-[#111827] w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl border-t-2 sm:border-2 border-slate-900 dark:border-slate-700 max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-pop">
+      <div class="px-5 py-4 bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold">🎯 Practice Sessions</h3>
+          <p class="text-xs font-bold opacity-85">Build custom drills — pick units, question counts or ranges. Saved on this device.</p>
+        </div>
+        <button id="closeSessionsModalBtn" class="btn-press w-8 h-8 rounded-xl bg-white/20 hover:bg-white/30 font-bold">✕</button>
+      </div>
+
+      <div class="px-5 pt-4">
+        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-700 w-full">
+          <button id="sessionsTabCreate" class="flex-1 px-3 py-2 rounded-lg text-xs font-extrabold transition">➕ New Session</button>
+          <button id="sessionsTabList" class="flex-1 px-3 py-2 rounded-lg text-xs font-extrabold transition">📚 My Sessions <span id="sessionsCountBadge" class="opacity-70 font-mono">(0)</span></button>
+        </div>
+      </div>
+
+      <!-- Create form -->
+      <div id="sessionCreatePanel" class="p-5 overflow-y-auto space-y-4">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Session Name</label>
+          <input type="text" id="sessionNameInput" placeholder="e.g. Unit 2 Rapid Drill, Patent Basics..." class="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Select Units</label>
+          <div id="sessionUnitChips" class="flex flex-wrap gap-2">
+            <button type="button" data-unit="1" class="unit-chip btn-press px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 border-slate-200 dark:border-slate-700">Unit 1</button>
+            <button type="button" data-unit="2" class="unit-chip btn-press px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 border-slate-200 dark:border-slate-700">Unit 2</button>
+            <button type="button" data-unit="3" class="unit-chip btn-press px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 border-slate-200 dark:border-slate-700">Unit 3</button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5" id="sessionPoolInfo">Pool: 0 questions</p>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Questions</label>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-scope="all" class="scope-chip btn-press px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 border-slate-200 dark:border-slate-700">All in pool</button>
+            <button type="button" data-scope="count" class="scope-chip btn-press px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 border-slate-200 dark:border-slate-700">🎲 Random N</button>
+            <button type="button" data-scope="range" class="scope-chip btn-press px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 border-slate-200 dark:border-slate-700">📥 Range</button>
+          </div>
+
+          <div id="scopeCountBox" class="hidden mt-2.5 flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">How many questions?</span>
+            <input type="number" id="sessionCountInput" min="1" max="330" value="20" class="w-20 px-2.5 py-2 text-xs rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-mono font-bold" />
+          </div>
+
+          <div id="scopeRangeBox" class="hidden mt-2.5 flex items-center gap-2">
+            <input type="number" id="sessionRangeStart" min="1" max="330" placeholder="From" class="w-24 px-2.5 py-2 text-xs rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-mono font-bold" />
+            <span class="text-xs font-bold text-slate-400">to</span>
+            <input type="number" id="sessionRangeEnd" min="1" max="330" placeholder="To" class="w-24 px-2.5 py-2 text-xs rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center font-mono font-bold" />
+            <span class="text-[11px] text-slate-400">within selected units</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-700">
+            <button id="sessionModePracticeBtn" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition">Practice (instant feedback)</button>
+            <button id="sessionModeExamBtn" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition">Exam (no feedback)</button>
+          </div>
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer">
+            <input type="checkbox" id="sessionShuffleToggle" checked class="rounded text-indigo-500 focus:ring-indigo-500" />
+            <span>Shuffle questions</span>
+          </label>
+        </div>
+
+        <button id="createSessionBtn" class="btn-press w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/40">
+          🚀 Create &amp; Start Session
+        </button>
+      </div>
+
+      <!-- Saved sessions list -->
+      <div id="sessionListPanel" class="hidden p-5 overflow-y-auto">
+        <div id="sessionsListContainer" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session complete modal -->
+  <div id="sessionDoneModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-[#111827] w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border-t-2 sm:border-2 border-slate-900 dark:border-slate-700 max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-pop">
+      <div class="px-6 py-6 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white text-center">
+        <div class="text-4xl mb-1">🎉</div>
+        <h3 class="text-xl font-extrabold">Session Complete!</h3>
+        <p id="sessionDoneName" class="text-xs font-bold opacity-90 mt-0.5">Session</p>
+        <div class="mt-3 flex items-center justify-center gap-2 font-mono text-2xl font-extrabold">
+          <span id="sessionDoneScore">0/0</span>
+          <span class="text-sm opacity-80 self-end pb-1">(<span id="sessionDonePct">0%</span>)</span>
+        </div>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <p id="sessionDoneMsg" class="text-center text-sm font-bold text-slate-600 dark:text-slate-300">Nice work!</p>
+        <div id="sessionDoneReview" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+        <div class="flex gap-2">
+          <button id="sessionDoneRetryMissedBtn" class="btn-press flex-1 py-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold">🔁 Retry Missed</button>
+          <button id="sessionDoneCloseBtn" class="btn-press flex-1 py-3 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 text-xs font-extrabold">Back to Study</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share modal -->
+  <div id="shareModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-[#111827] w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border-t-2 sm:border-2 border-slate-900 dark:border-slate-700 max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-pop">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-emerald-500 text-white">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold">Share Quiz with Friends</h3>
+          <p class="text-xs font-bold opacity-85">HU1006-1 IPR 330-MCQ Quiz</p>
+        </div>
+        <button id="closeShareModalBtn" class="btn-press w-8 h-8 rounded-xl bg-slate-950/25 hover:bg-slate-950/40 font-bold">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div class="space-y-2.5">
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Direct Quiz Link</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="shareUrlInput" readonly class="flex-1 px-3 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-mono text-xs text-slate-700 dark:text-slate-300" />
+            <button id="copyBaseLinkBtn" class="btn-press px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 text-xs font-extrabold shrink-0">Copy Link</button>
+          </div>
+          <button id="nativeShareBtn" class="btn-press w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/30">
+            <span>📲 Send via WhatsApp / Telegram / Apps</span>
+          </button>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border-2 border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">2. Challenge Your Friends 🏆</span>
+            <span id="currentScorePreview" class="font-mono text-xs font-bold text-slate-600 dark:text-slate-300">Score: 0/0</span>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-400">Enter your name to generate a custom link that shows your score banner when friends open it!</p>
+          <div class="flex items-center gap-2">
+            <input type="text" id="challengerNameInput" placeholder="Your Name" class="flex-1 px-3 py-2 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold" />
+            <button id="shareChallengeBtn" class="btn-press px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shrink-0">Share Challenge</button>
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800/60 space-y-2.5">
+          <div class="text-xs font-extrabold text-slate-900 dark:text-amber-300">3. Running locally on your device?</div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+            If your URL starts with <code class="font-mono">file://</code> or is a temporary preview, download the single <code class="font-mono">.html</code> file below and send it directly in your WhatsApp/Telegram group — friends can open it with 1 tap on any phone, or drop it on <strong>tiiny.host</strong> / <strong>app.netlify.com/drop</strong> for a permanent public link!
+          </p>
+          <button id="downloadHtmlBtn" class="btn-press w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border-2 border-slate-900 dark:border-slate-600 text-xs font-extrabold flex items-center justify-center gap-2">
+            <span>⬇️ Download Standalone Quiz (.HTML)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scorecard modal -->
+  <div id="resultsModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-[#111827] w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl border-t-2 sm:border-2 border-slate-900 dark:border-slate-700 max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-pop">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">Performance Scorecard</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">HU1006-1 IPR Quiz</p>
+        </div>
+        <button id="closeModalBtn" class="btn-press w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-slate-500">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-center">
+            <div class="text-[11px] font-bold text-slate-500">Attempted</div>
+            <div id="resAttempted" class="font-mono text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 count-up" data-final="0">0/330</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center">
+            <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">Correct</div>
+            <div id="resCorrect" class="font-mono text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">0</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-center">
+            <div class="text-[11px] font-bold text-rose-700 dark:text-rose-400">Missed</div>
+            <div id="resWrong" class="font-mono text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">0</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-center">
+            <div class="text-[11px] font-bold text-amber-800 dark:text-amber-400">Accuracy</div>
+            <div id="resPercent" class="font-mono text-xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">0%</div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Unit Breakdown</h3>
+          <div id="unitBreakdownContainer" class="space-y-2"></div>
+        </div>
+        <button id="shareFromScorecardBtn" class="btn-press w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/30">🏆 Challenge Friends with This Score</button>
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Attempted Review</h3>
+            <button id="practiceMissedFromModalBtn" class="btn-press px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-extrabold">Retry Missed</button>
+          </div>
+          <div id="reviewListContainer" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#111827] rounded-3xl border-2 border-slate-900 dark:border-slate-700 max-w-sm w-full p-6 animate-pop">
+      <h3 class="text-base font-extrabold text-slate-900 dark:text-white mb-1.5">Reset All Quiz Progress?</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">This clears all answered questions, streaks, bookmarks and saved sessions.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelResetBtn" class="btn-press px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800">Cancel</button>
+        <button id="confirmResetBtn" class="btn-press px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 text-white">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastNotification" class="hidden fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 text-xs font-extrabold shadow-xl whitespace-nowrap"></div>
+
+  <script>
+    /**
+     * Complete 330-Question Bank for HU1006-1: Introduction to Intellectual Property Rights
+     * Format: [id, unit, questionText, [opt0, opt1, opt2, opt3], correctOptionIndex]
+     */
+    const QUESTION_BANK = [
+      // ================= UNIT 1 (1 - 100) =================
+      [1, 1, "What does IPR stand for?", ["Intellectual Property Rights", "International Public Relations", "Internal Proprietary Regulation", "International Policy Review"], 0],
+      [2, 1, "Which of the following can be considered a trade secret?", ["A recipe", "Company's logo", "Published book", "A Registered Trademark"], 0],
+      [3, 1, "The Trade Secrets ensure ……….", ["Competitive Advantage", "Production and Marketing monopoly", "Business Ethics", "Employee Invention"], 0],
+      [4, 1, "Which IP right is often used to protect the unique appearance or structure of a product?", ["Design Patent", "Trademark", "Copyright", "Patent"], 0],
+      [5, 1, "Which organization is responsible for granting patents in the United States?", ["USPTO (United States Patent and Trademark Office)", "African Patent Office", "WIPO (World Intellectual Property Organization)", "EPO (European Patent Office)"], 0],
+      [6, 1, "Which term refers to the exclusive right to reproduce, distribute, and display an original work?", ["Copyright", "Trademark", "Patent", "Trade Secret"], 0],
+      [7, 1, "What is the main purpose of intellectual property law?", ["To encourage innovation and creativity", "To promote competition", "To regulate international trade", "To manage public resources"], 0],
+      [8, 1, "Which of the following is NOT a requirement for obtaining a patent?", ["Commercial success", "Utility", "Non-obviousness", "Novelty"], 0],
+      [9, 1, "What does the term \"public domain\" refer to in intellectual property?", ["Works that are free to use without IP restrictions", "Works that are protected by IP laws", "IP rights that are in litigation", "IP rights that are pending approval"], 0],
+      [10, 1, "Which type of intellectual property is concerned with the protection of distinctive symbols, designs, or words?", ["Trademark", "Patent", "Copyright", "Trade Secret"], 0],
+      [11, 1, "Which of the following is NOT a form of IP protection under copyright law?", ["Scientific discoveries", "Art works", "Literary works", "Software"], 0],
+      [12, 1, "What is the term for copying and using someone else’s copyrighted work without permission?", ["Copyright infringement", "Trade secret misappropriation", "Patent infringement", "Trademark dilution"], 0],
+      [13, 1, "Which type of intellectual property protects inventions?", ["Patent", "Trademark", "Copyright", "Trade Secret"], 0],
+      [14, 1, "Which organization deals with international IP disputes and policy development?", ["WIPO (World Intellectual Property Organization)", "WTO (World Trade Organization)", "ICC (International Chamber of Commerce)", "UN (United Nations)"], 0],
+      [15, 1, "Which of the following is NOT eligible for patent protection?", ["Scientific theories", "Business Method", "Physical Invention", "Industrial Design"], 0],
+      [16, 1, "What is the primary role of the USPTO?", ["To grant Patent and Trademark", "To enforce copyright laws", "To protect trade secrets", "To manage international IP treaties"], 0],
+      [17, 1, "Which of the following best describes a “trademark”?", ["A symbol used to distinguish goods or services", "A written work that is original and creative", "An invention that is useful and novel", "A confidential business strategy"], 0],
+      [18, 1, "Which IP protection is most likely to be used for a new software program?", ["Copyright", "Trademark", "Patent", "Trade Secret"], 0],
+      [19, 1, "Which of the following is a feature of a design patent?", ["Protects the ornamental design of an object", "Protects the function of an invention", "Protects a company’s brand name", "Protects original written content"], 0],
+      [20, 1, "Which IP right is generally not disclosed to the public?", ["Trade Secret", "Patent", "Trademark", "None of these"], 0],
+      [21, 1, "What is “patentable” subject matter?", ["Human-made inventions", "Artistic creations", "Abstract ideas", "Natural phenomena"], 0],
+      [22, 1, "What is the term for the exclusive rights granted to the creator of an original work for a limited time?", ["Copyright", "Trademark", "Patent", "Trade Secret"], 0],
+      [23, 1, "How can a trademark be registered in the United States?", ["By applying to the USPTO", "By publishing it in a journal", "By obtaining a patent", "By using it in commerce"], 0],
+      [24, 1, "Which of the following is protected by copyright?", ["Novel", "Logo", "Invention", "Company Name"], 0],
+      [25, 1, "Which of the following is NOT a requirement for copyright protection?", ["Novelty", "Originality", "Creativity", "Fixed in a tangible medium"], 0],
+      [26, 1, "Which term refers to the unauthorized use of a patented invention?", ["Patent infringement", "Copyright piracy", "Trade secret violation", "Trademark counterfeiting"], 0],
+      [27, 1, "What does “fair use” refer to in copyright law?", ["Limited use of copyrighted material without permission", "Unauthorized use of copyrighted material", "The process of obtaining a copyright", "A type of trademark protection"], 0],
+      [28, 1, "What is the term for a brand’s name or logo that has become so well-known it is considered generic?", ["Genericide", "Trademark dilution", "Trade secret misappropriation", "Trademark infringement"], 0],
+      [29, 1, "Which of the following types of intellectual property protection typically requires the inventor to disclose details about the invention?", ["Patent", "Trademark", "Copyright", "Trade Secret"], 0],
+      [30, 1, "Which year marked the adoption of the Indian Patents Act, which significantly reformed patent laws in India?", ["1970", "1999", "2005", "1978"], 0],
+      [31, 1, "Which organization is responsible for the registration and enforcement of intellectual property rights in India?", ["IPO", "ICC", "ICICI", "WIPO"], 0],
+      [32, 1, "The Copyright Act of India was first enacted in which year?", ["1957", "1999", "1970", "2005"], 0],
+      [33, 1, "Which international agreement, to which India is a signatory, governs patents and is administered by the WIPO?", ["TRIPS Agreement", "Madrid Protocol", "Berne Convention", "Paris Convention"], 0],
+      [34, 1, "When was the Trade Marks Act, which governs trademarks in India, enacted?", ["1999", "1970", "2005", "1957"], 0],
+      [35, 1, "What is a trademark used to protect?", ["Brand Name and Logo", "Business Method", "Chemical Formula", "Literary Work"], 0],
+      [36, 1, "Which act regulates the protection of industrial designs in India?", ["Designs Act", "Patent Act", "Trademark Act", "Copyright Act"], 0],
+      [37, 1, "In which year did India join the World Trade Organization (WTO), committing to comply with the TRIPS Agreement?", ["1995", "2000", "2002", "2004"], 0],
+      [38, 1, "Which of the following has geographical indications tag in India?", ["Darjeeling Tea", "Raspuri Mango", "BT Brinjal", "Red Rose"], 0],
+      [39, 1, "What was the primary focus of the 2005 amendment to the Patents Act in India?", ["Introducing product patents in pharmaceuticals", "Strengthening copyright laws", "Enhancing protection for traditional knowledge", "Simplifying trademark registration processes"], 0],
+      [40, 1, "Which Indian body oversees the enforcement of intellectual property rights and provides a platform for dispute resolution?", ["Intellectual Property Appellate Board (IPAB)", "Competition Commission of India (CCI)", "Indian Patent Office", "Reserve Bank of India (RBI)"], 0],
+      [41, 1, "When did the Indian Parliament pass the National Intellectual Property Rights Policy?", ["2016", "1956", "2005", "1970"], 0],
+      [42, 1, "Which of the following is NOT covered by the Copyright Act in India?", ["Industrial processes", "Literary works", "Music", "Artistic works"], 0],
+      [43, 1, "The Trade Marks Act, 1999, replaced which earlier act?", ["Trade Marks Act, 1940", "Trade Marks Act, 1976", "Trade Marks Act, 1984", "Trade Marks Act, 1958"], 0],
+      [44, 1, "Which amendment to the Patents Act, 1970, introduced the concept of compulsory licensing?", ["2002 Amendment", "1999 Amendment", "2005 Amendment", "2010 Amendment"], 0],
+      [45, 1, "What is the primary purpose of the Designs Act, 2000?", ["To protect industrial designs", "To sell designs", "To Import designs", "To manage trade marks"], 0],
+      [46, 1, "Which IP right provides protection for a new, original, and useful process or machine?", ["Patent", "Trademark", "Copyright", "Trade Secret"], 0],
+      [47, 1, "Which Indian law provides protection for plant varieties?", ["Plant Varieties Protection and Farmers' Rights Act", "Trade Marks Act", "Patents Act", "Farmer’s Association Act"], 0],
+      [48, 1, "The Geographical Indications of Goods (Registration and Protection) Act was enacted in which year?", ["2002", "2005", "1999", "2006"], 0],
+      [49, 1, "Which of the following is a key objective of the National IPR Policy in India?", ["To promote and protect IP rights effectively", "To eliminate all forms of IP protection", "To restrict foreign IP investments", "To decentralize IP administration"], 0],
+      [50, 1, "Which Indian agency is responsible for examining patent applications and granting patents?", ["Indian Patent Office", "Central Board of Indirect Taxes and Customs", "Indian Council of Scientific and Industrial Research", "Directorate General of Foreign Trade"], 0],
+      [51, 1, "What is the main objective of the Copyright Act, 1957, in India?", ["To provide exclusive rights to authors and creators", "To protect trademarks", "To manage industrial designs", "To regulate patent applications"], 0],
+      [52, 1, "Which international agreement sets minimum standards for intellectual property protection and is administered by the World Trade Organization (WTO)?", ["TRIPS Agreement", "Berne Convention", "Paris Convention", "Madrid Protocol"], 0],
+      [53, 1, "The Berne Convention for the Protection of Literary and Artistic Works primarily deals with which type of intellectual property?", ["Copyrights", "Trademarks", "Patent", "Trade Secret"], 0],
+      [54, 1, "Which international agreement provides for the protection of trademarks and service marks across member countries?", ["Madrid Protocol", "Berne Convention", "Paris Convention", "TRIPS Agreement"], 0],
+      [55, 1, "The Paris Convention for the Protection of Industrial Property focuses on which types of intellectual property?", ["Patents and trademarks", "Copyrights and patents", "Trademarks and designs", "Copyrights and trade secrets"], 0],
+      [56, 1, "Which organization administers the Patent Cooperation Treaty (PCT), which facilitates international patent filings?", ["World Intellectual Property Organization (WIPO)", "World Trade Organization (WTO)", "International Chamber of Commerce (ICC)", "United Nations (UN)"], 0],
+      [57, 1, "Which type of intellectual property includes No registration?", ["Trade Secret", "Patent", "Trademark", "Copyright"], 0],
+      [58, 1, "What is the primary objective of the Agreement on Trade-Related Aspects of Intellectual Property Rights (TRIPS)?", ["To establish minimum standards for IP protection and enforcement", "To eliminate intellectual property rights globally", "To restrict international trade in IP-related goods", "To harmonize copyright laws only"], 0],
+      [59, 1, "Which international treaty provides protection for the geographical indications of goods?", ["Lisbon Agreement", "Berne Convention", "TRIPS Agreement", "Madrid Agreement"], 0],
+      [60, 1, "Which agreement facilitates the international registration of trademarks and service marks?", ["Madrid Protocol", "Paris Convention", "Berne Convention", "Hague Agreement"], 0],
+      [61, 1, "The Hague Agreement pertains to the international registration of which type of intellectual property?", ["Industrial designs", "Patents", "Copyrights", "Trademarks"], 0],
+      [62, 1, "Which international convention is designed to protect new plant varieties and promote plant breeding?", ["UPOV Convention", "TRIPS Agreement", "Paris Convention", "Berne Convention"], 0],
+      [63, 1, "What does the TRIPS Agreement require member countries to establish regarding enforcement of IP rights?", ["Effective measures to enforce IP rights and prevent infringements", "Harmonized IP court procedures", "Minimum penalties for IP violations", "Uniform international IP laws"], 0],
+      [64, 1, "Which international organization is responsible for promoting the development and use of international patent laws?", ["World Intellectual Property Organization (WIPO)", "World Trade Organization (WTO)", "International Court of Justice (ICJ)", "World Bank"], 0],
+      [65, 1, "Which agreement provides a framework for the international protection of industrial designs, including their registration and enforcement?", ["Hague Agreement", "Lisbon Agreement", "Madrid Protocol", "TRIPS Agreement"], 0],
+      [66, 1, "Which treaty requires its members to protect traditional knowledge, folklore, and cultural expressions?", ["No specific international treaty exists for this purpose", "TRIPS Agreement", "Berne Convention", "Paris Convention"], 0],
+      [67, 1, "Which treaty governs the protection of performances and phonograms?", ["Rome Convention", "Paris Convention", "Berne Convention", "Madrid Protocol"], 0],
+      [68, 1, "Which type of IP right is granted for a creative work, such as a book or a song?", ["Copyright", "Trademark", "Trade Secret", "Patent"], 0],
+      [69, 1, "What is the purpose of the World Trade Organization’s (WTO) Agreement on Trade-Related Aspects of Intellectual Property Rights (TRIPS)?", ["To standardize IP protection and enforcement across member countries", "To eliminate trade barriers related to intellectual property", "To encourage countries to avoid IP enforcement", "To create an international IP court"], 0],
+      [70, 1, "Which international body deals with disputes related to the TRIPS Agreement?", ["World Trade Organization Dispute Settlement Body", "International Court of Justice", "World Intellectual Property Organization", "International Trade Centre"], 0],
+      [71, 1, "Which treaty addresses the protection of plant varieties and promotes the rights of plant breeders?", ["UPOV Convention", "Hague Agreement", "Lisbon Agreement", "Paris Convention"], 0],
+      [72, 1, "The TRIPS Agreement is part of which larger international organization’s agreements?", ["World Trade Organization (WTO)", "United Nations (UN)", "World Intellectual Property Organization (WIPO)", "International Monetary Fund (IMF)"], 0],
+      [73, 1, "Which of the following agreements is designed to harmonize international copyright laws?", ["Berne Convention", "Paris Convention", "Rome Convention", "Hague Agreement"], 0],
+      [74, 1, "What is the primary goal of IP management within a company?", ["To maximize the value and strategic use of intellectual property", "To reduce the number of patents", "To avoid IP litigation", "To register all IP globally"], 0],
+      [75, 1, "Which IP management strategy involves using IP assets to generate revenue through licensing agreements?", ["IP Monetization", "IP Protection", "IP Enforcement", "IP Valuation"], 0],
+      [76, 1, "How can trademarks be used effectively in marketing?", ["By creating brand recognition and differentiation", "By registering them in only one country", "By keeping them confidential", "By avoiding any use in advertising"], 0],
+      [77, 1, "What is a common way to use patents in marketing?", ["By showcasing patented technology in promotional materials", "By keeping the invention details secret", "By avoiding patent registration", "By using patents only for internal R&D purposes"], 0],
+      [78, 1, "Which of the following is a benefit of using IP in marketing strategies?", ["Enhanced competitive advantage", "Limited market reach", "Increased legal costs", "Reduced brand value"], 0],
+      [79, 1, "How long does a typical patent last?", ["20 years", "14 years", "25 years", "Life of the author and 50 years after death"], 0],
+      [80, 1, "What role does IP management play in the branding process?", ["It ensures the protection and strategic use of brand assets", "It focuses solely on legal issues", "It eliminates the need for branding", "It restricts the use of brand names"], 0],
+      [81, 1, "How can trade secrets be utilized in marketing?", ["By keeping them confidential to maintain competitive advantage", "By publicly disclosing them to competitors", "By registering them as patents", "By using them only in internal communications"], 0],
+      [82, 1, "What is the impact of IP management on a company's market position?", ["It can strengthen market position through effective IP use", "It weakens the market position by increasing costs", "It reduces market opportunities", "It has no impact"], 0],
+      [83, 1, "Which IP asset is crucial for creating a unique brand identity?", ["Trademark", "Patent", "Copyright", "Trade Secret"], 0],
+      [84, 1, "How can IP management assist in entering new markets?", ["By ensuring IP protection and compliance in new regions", "By ignoring local IP laws", "By avoiding IP registrations in new markets", "By relying solely on existing IP protections"], 0],
+      [85, 1, "Which strategy involves leveraging IP to form strategic partnerships and collaborations?", ["IP Licensing", "IP Enforcement", "IP Auditing", "IP Dispute Resolution"], 0],
+      [86, 1, "What is the role of IP valuation in marketing?", ["It helps in determining the financial worth of IP assets for investment or sale", "It avoids any financial assessment of IP assets", "It restricts IP use to internal purposes", "It focuses on legal compliance only"], 0],
+      [87, 1, "Which IP type can be used to protect original content such as literature and art?", ["Copyright", "Patent", "Trademark", "Trade Secret"], 0],
+      [88, 1, "How can companies use IP portfolios to enhance their market strategy?", ["By leveraging them to attract investors and partners", "By keeping IP portfolios undisclosed", "By avoiding IP portfolio management", "By reducing the number of IP assets"], 0],
+      [89, 1, "What is a key consideration in managing IP for global marketing?", ["Ensuring IP protection in each target market", "Ignoring international IP laws", "Limiting IP registration to domestic markets", "Avoiding any IP protection measures"], 0],
+      [90, 1, "Which IP right can last indefinitely as long as it is in use and renewed?", ["Trademark", "Copyright", "Patent", "Trade Secret"], 0],
+      [91, 1, "How can IP management contribute to brand loyalty?", ["By creating and maintaining a strong and recognizable brand", "By reducing the visibility of IP assets", "By solely focusing on internal IP management", "By ignoring brand-related IP issues"], 0],
+      [92, 1, "Which IP management activity helps in protecting a company’s market share?", ["IP Enforcement", "IP Infringement", "IP Abandonment", "IP Violation"], 0],
+      [93, 1, "What is a strategic use of IP in product development and marketing?", ["Using IP to differentiate products and enhance market appeal", "Avoiding IP registrations to reduce costs", "Keeping IP assets undisclosed to competitors", "Reducing R&D investments"], 0],
+      [94, 1, "Which IP management tool can help track and manage IP assets effectively?", ["IP Dashboard", "IP Compliance Checklist", "IP Enforcement Handbook", "IP Litigation Report"], 0],
+      [95, 1, "How can companies use IP to create competitive barriers in the market?", ["By enforcing IP rights and protecting key assets", "By avoiding IP registrations", "By sharing IP with competitors", "By reducing IP protection efforts"], 0],
+      [96, 1, "If you write an original story, what type of intellectual property gives you the right to decide who can make and sell copies of your work?", ["Copyright", "Patent", "Trademark", "Trade Secret"], 0],
+      [97, 1, "What does a trademark protect?", ["Logos, Names and Brands", "An invention", "A work of Art", "Look and Feel of the Product"], 0],
+      [98, 1, "Which of these is a Geographical Indication?", ["Havana Cigars", "BMW", "Play Station", "World Wide Web"], 0],
+      [99, 1, "Under which type of agreement royalty is paid on the basis of total sale price?", ["Copyright", "Traditional Knowledge", "Trademark", "Patent"], 0],
+      [100, 1, "Intellectual Property Rights protect the use of the information and expression of ideas that are of....", ["Commercial Value", "Moral Value", "Ethical Value", "Social Value"], 0],
+
+      // ================= UNIT 2 (101 - 230) =================
+      [101, 2, "What is the origin of the word \"Patent\"?", ["Latin word \"Patene\"", "French word \"Patente\"", "Old English word \"Pætent\"", "Greek word \"Patentas\""], 0],
+      [102, 2, "What does \"non-obviousness\" in a patent requirement mean?", ["The invention is not easily deduced by someone skilled in the field", "The invention is simple to understand", "The invention is legally protected", "The invention is hidden from public view"], 0],
+      [103, 2, "Which of the following is an example of an arbitrary mark?", ["\"Apple\" for computers", "\"Kodak\" for cameras", "\"Sunny\" for heaters", "\"Sweet\" for chocolates"], 0],
+      [104, 2, "What is a certification mark?", ["A mark indicating compliance with standards", "A mark used to distinguish services", "A mark used by a specific group of enterprises", "A well-known mark"], 0],
+      [105, 2, "Which of the following can be considered a non-traditional trademark?", ["A sound", "A word", "A logo", "A phrase"], 0],
+      [106, 2, "Which of the following is NOT a function of a trademark?", ["Reducing the cost of production", "Advertising the product", "Identifying the product's origin", "Guaranteeing the product's quality"], 0],
+      [107, 2, "Which of the following is NOT a reason for rejecting a trademark application?", ["The mark is fanciful", "The mark is descriptive", "The mark is generic", "The mark is deceptive"], 0],
+      [108, 2, "What is an example of a suggestive mark?", ["\"Sunny\" for heaters", "\"Sweet\" for chocolates", "\"Kodak\" for cameras", "\"Apple\" for computers"], 0],
+      [109, 2, "Which of the following is true about the registration of non-traditional trademarks?", ["They are often difficult to register", "They are easy to graphically represent", "They are more valuable than traditional trademarks", "They are not recognized by most countries"], 0],
+      [110, 2, "What must be authorized under Form TM-48 in the trademark registration process?", ["The appointment of an attorney or agent", "The registration of the trademark", "The use of the trademark", "The payment of the registration fee"], 0],
+      [111, 2, "What is copyright primarily available for?", ["Original literary, dramatic, musical, artistic work", "Unpublished works", "Scientific discoveries", "Ideas"], 0],
+      [112, 2, "Under the Indian Copyright Act, how long is the term of protection for literary works?", ["The author’s life plus 60 years", "100 years after the author's death", "50 years from the date of publication", "The author’s life plus 70 years"], 0],
+      [113, 2, "What is a key requirement for an invention to be considered \"new\" or \"novel\"?", ["It must not be part of the prior art", "It must be based on existing technology", "It must have a practical application", "It must be easy to understand"], 0],
+      [114, 2, "What does copyright protect?", ["The expression of an idea", "The idea itself", "Methods and processes", "Scientific principles"], 0],
+      [115, 2, "Which of the following is included under the definition of a computer program in the Copyright Act?", ["Source codes and object codes", "Hardware configurations", "Software installation manuals", "User interface designs"], 0],
+      [116, 2, "Which of the following is an example of moral rights under copyright?", ["Right to claim authorship", "Right to sell the work", "Right to license the work", "Right to modify the work"], 0],
+      [117, 2, "Which of the following categories is not protected by copyright?", ["Titles and short phrases", "Dramatic works", "Musical works", "Pantomimes"], 0],
+      [118, 2, "What is true about Public Domain software?", ["It allows free modification and distribution", "It has strict copyright restrictions", "It requires a license for use", "It cannot be used commercially"], 0],
+      [119, 2, "What is the primary difference between Freeware and Public Domain software?", ["Public Domain software has no copyright protection", "Public Domain software requires payment for use", "Freeware allows modification only with restrictions", "Freeware is not protected by copyright"], 0],
+      [120, 2, "Which software category explicitly allows reverse engineering (decompiling) without permission?", ["Freeware", "Public Domain", "Commercial Software", "Shareware"], 0],
+      [121, 2, "Under copyright law, what is an author’s \"right of integrity\"?", ["The right to prevent alteration of the work", "The right to sell the work", "The right to modify the work", "The right to publish the work"], 0],
+      [122, 2, "What does industrial design primarily refer to?", ["The ornamental or aesthetic aspects of a product", "The technical aspects of a product", "The functional features of a product", "The marketing strategy of a product"], 0],
+      [123, 2, "Which of the following is not typically included in industrial design protection?", ["The technical function of a product", "The colour of a product", "The shape of a product", "The pattern of a product"], 0],
+      [124, 2, "What is meant by \"capable of industrial application\"?", ["The invention must be useful and provide a practical benefit", "The invention must only be used in manufacturing", "The invention must be theoretical", "The invention must aesthetically pleasing"], 0],
+      [125, 2, "Industrial design can be applied to which of the following products?", ["All of these", "Medical instruments", "Jewelry", "Furniture"], 0],
+      [126, 2, "Which feature of a design is considered a three-dimensional feature?", ["Shape", "Colour", "Pattern", "Ornamentation"], 0],
+      [127, 2, "What is required for a design to be considered 'new'?", ["It must not have been made available to the public before the filing date", "It must have been published in a magazine", "It must be a copy of an existing design", "It must be patented"], 0],
+      [128, 2, "Which of the following is a reason businesses invest in new and original designs?", ["To customize products for specific market segments", "To reduce the cost of production", "To increase the number of employees", "To simplify the manufacturing process"], 0],
+      [129, 2, "Which of the following cannot be protected as an industrial design?", ["A technical drawing of a machine", "A new shape for a chair", "A pattern on fabric", "A book cover design"], 0],
+      [130, 2, "How long does industrial design protection typically last?", ["10 years", "5 years", "15 years", "20 years"], 0],
+      [131, 2, "What is a common grace period for registering an industrial design after it has been made public?", ["6 months", "12 months", "3 months", "18 months"], 0],
+      [132, 2, "What does 'industrial design' not typically include?", ["Architectural structures", "Product packaging", "Buildings and structures", "Furniture design"], 0],
+      [133, 2, "What does the term 'get-up' of products refer to in industrial design?", ["The ornamental or aesthetic design of the product", "The technical features of a product", "The packaging of the product", "The functionality of the product"], 0],
+      [134, 2, "Which approach to protecting traditional knowledge emphasizes cultural heritage?", ["Cultural heritage protection", "Collective human rights", "Use of existing intellectual property laws", "Commercial rights"], 0],
+      [135, 2, "Which of the following is NOT an example of patentable subject matter?", ["A scientific theory", "A new machine", "A new chemical process", "A new method of manufacture"], 0],
+      [136, 2, "What does 'design protection' primarily allow a holder to do?", ["Control the aesthetic aspects of a product and prevent copying", "Develop new technological features", "Obtain patents for scientific processes", "License or sell trademarks"], 0],
+      [137, 2, "Which factor is crucial in deciding whether to file a patent application?", ["The probability of obtaining commercially useful protection", "The cost of the application", "The inventor's personal preferences", "The ease of drafting the application"], 0],
+      [138, 2, "Which of the following is excluded from patentability according to most national laws?", ["Discoveries of natural substances", "New and useful products", "Inventive processes", "Chemical compositions"], 0],
+      [139, 2, "What is the main benefit of disclosing an invention through the patent system?", ["Gaining legal protection and potential financial returns", "Keeping the invention secret", "Avoiding the need for commercialization", "Transferring ownership to the government"], 0],
+      [140, 2, "What is the consequence of not paying the required maintenance fees for a patent?", ["The patent expires", "The patent is automatically renewed", "The patent is transferred to the government", "The patent is reassigned to another inventor"], 0],
+      [141, 2, "Which of the following is an advantage of a strong patent portfolio?", ["It enhances the company's economic health", "It reduces competition", "It hinders technological progress", "It increases the cost of innovation"], 0],
+      [142, 2, "Who is considered the inventor in the context of a patent application?", ["The person who conceived the invention", "The person who filed the patent application", "The government authority granting the patent", "The company that funded the research"], 0],
+      [143, 2, "What does the word \"Patene\" mean in Latin?", ["To open", "To protect", "To invent", "To disclose"], 0],
+      [144, 2, "What is \"prior art\" in the context of patent law?", ["All relevant technical knowledge available to the public before the filing date", "Artistic work related to the invention", "Previous patents filed by the same inventor", "Any invention made in the same field"], 0],
+      [145, 2, "Which of the following is a possible alternative to filing a patent application?", ["Keeping the invention as a trade secret", "Filing a copyright application instead", "Assigning the invention to another inventor", "Publicly disclosing the invention"], 0],
+      [146, 2, "What is the significance of the \"disclosure requirement\" in a patent application?", ["It provides enough detail for someone skilled in the field to carry out the invention", "It ensures the invention is kept secret", "It limits the scope of the patent", "It allows others to replicate the invention"], 0],
+      [147, 2, "What is the effect of joint ownership on a patent?", ["Each co-owner must consent to any licensing or enforcement of the patent", "One co-owner can license the patent without the consent of others", "The patent is automatically revoked", "The government takes over ownership"], 0],
+      [148, 2, "Which of the following is NOT typically covered under patent law?", ["A method of performing a mental act", "A machine used in agriculture", "A process for manufacturing a new product", "A novel chemical composition"], 0],
+      [149, 2, "In most countries, patents are granted to which of the following?", ["The first person to file a patent application", "The company funding the research", "The government", "The first inventor"], 0],
+      [150, 2, "What is an Ordinary Application?", ["A patent application without claiming priority from any other application", "A patent application claiming priority from another country", "A patent application with multiple inventions", "A patent application for a provisional patent"], 0],
+      [151, 2, "What is a Convention Application?", ["An application claiming priority from a previously filed application in a convention country", "An application claiming priority from a previously filed application in a non-convention country", "An application for a new invention without priority", "An application for minor modifications of an existing patent"], 0],
+      [152, 2, "What is required when filing a Convention Application in India?", ["A priority document and its English translation, if required", "Only a complete specification", "A detailed technical report", "Only a provisional specification"], 0],
+      [153, 2, "What does PCT stand for?", ["Patent Cooperation Treaty", "Patent Convention Treaty", "Priority Country Treaty", "Patent Cooperation Transaction"], 0],
+      [154, 2, "What is the primary purpose of Patent System?", ["To promote technological innovation and transfer", "To keep inventions secret", "To limit the use of inventions", "To grant exclusive rights to the inventor"], 0],
+      [155, 2, "How many countries can a PCT International Application be validated in?", ["Up to 142 countries", "Up to 100 countries", "Up to 120 countries", "Up to 160 countries"], 0],
+      [156, 2, "What is the main advantage of filing a PCT International Application?", ["Single international application seeking protection in multiple countries", "Faster patent processing", "Immediate grant of a global patent", "Exemption from national phase entry"], 0],
+      [157, 2, "What is provided by a PCT International Search Report?", ["Prior art citations and assessment of novelty", "Final grant of the patent", "Legal status of the invention", "Commercial viability of the invention"], 0],
+      [158, 2, "What happens if the applicant does not enter the national phase within the prescribed time limit?", ["The international application becomes void", "The patent is granted automatically", "The application is transferred to another country", "The application is put on hold indefinitely"], 0],
+      [159, 2, "What is a Patent of Addition?", ["A patent for an improvement or modification of an existing patent", "A patent for a completely new invention", "A patent for a similar invention filed in another country", "A patent for a group of related inventions"], 0],
+      [160, 2, "When does a Patent of Addition expire?", ["When the main patent expires", "10 years after filing", "20 years after filing", "After the inventor's death"], 0],
+      [161, 2, "What is a Divisional Application?", ["An application divided out of an existing application claiming more than one invention", "An application for patent protection in a specific industry", "An application for the same invention in multiple countries", "An application for a completely new invention"], 0],
+      [162, 2, "What is the priority date for Divisional Applications?", ["The same as the parent application's priority date", "The date of filing of the divisional application", "The date of publication of the main patent", "The date of grant of the main patent"], 0],
+      [163, 2, "What is a Patent Specification?", ["A document describing the invention and setting out the scope of protection", "A legal contract between the inventor and the patent office", "A document listing the countries where the patent is valid", "A summary of patent laws"], 0],
+      [164, 2, "Which document is filed to establish only the earliest ownership of an invention?", ["Provisional Specification", "National Phase Application", "Complete Specification", "Patent Cooperation Treaty"], 0],
+      [165, 2, "What type of right is a patent?", ["Territorial", "Global", "International", "Universal"], 0],
+      [166, 2, "What must be filed within 12 months of a Provisional Specification to obtain a patent?", ["A Complete Specification", "Another Provisional Specification", "A Convention Application", "A Patent of Addition"], 0],
+      [167, 2, "What is the significance of the Complete Specification?", ["It describes the invention in detail, enabling others to replicate it", "It grants the patent automatically", "It provides an abstract of the invention", "It is used only in international patent applications"], 0],
+      [168, 2, "What part of the Complete Specification defines the monopoly right of the patentee?", ["Claim", "Title", "Abstract", "Background of the Invention"], 0],
+      [169, 2, "Which section of the Indian Patents Act deals with Provisional and Complete Specification?", ["Section 9", "Section 11", "Section 8", "Section 10"], 0],
+      [170, 2, "What is an Abstract in a Complete Specification?", ["A brief summary of the invention within 150 words", "A legal clause defining the scope of the patent", "A detailed description of the invention", "A list of prior art references"], 0],
+      [171, 2, "Who is entitled to apply for a patent in the National Filing Procedure?", ["Any person who is a true and first inventor or their assignee or legal representative", "Any person who works in the Patent Office", "Any person who is an inventor", "Any person who purchases the invention"], 0],
+      [172, 2, "What is the maximum period allowed for filing the complete specification after the provisional specification?", ["12 months", "6 months", "18 months", "24 months"], 0],
+      [173, 2, "When is a patent application published under the National Filing Procedure?", ["After 18 months from the filing date or priority date, whichever is earlier", "Immediately after filing", "After 24 months from the filing date", "After 12 months from the filing date"], 0],
+      [174, 2, "What happens if the Request for Examination is not made within the prescribed period?", ["The application is treated as withdrawn", "The patent is automatically granted", "The applicant is fined", "The application is published without examination"], 0],
+      [175, 2, "What is the purpose of the International Search Report (ISR) in the PCT filing procedure?", ["To provide a list of prior art documents relevant to the invention", "To determine the renewal fee for the patent", "To grant the patent in all PCT member countries", "To translate the patent application into different languages"], 0],
+      [176, 2, "Which of the following is NOT a feature of a patent right?", ["It is granted for an unlimited period", "It is territorial in nature", "It can be enforced only in the country where it is granted.", "It provides exclusivity to the patent holder."], 0],
+      [177, 2, "Which of the following documents analyzes the potential patentability of an invention in the PCT filing procedure?", ["Written Opinion of the International Searching Authority (ISA)", "International Preliminary Examination Report (IPER)", "PCT Filing Certificate", "Patent Grant Report (PGR)"], 0],
+      [178, 2, "How long is the additional period provided by the PCT on top of the 12 months priority period?", ["18 months", "12 months", "24 months", "6 months"], 0],
+      [179, 2, "What does a single PCT application provide in terms of legal effect?", ["Legal effect in all PCT member countries", "No legal effect until the patent is granted", "Legal effect in the country of filing only", "Legal effect in a single country of the applicant’s choice"], 0],
+      [180, 2, "What is the first major step in the patent procedure?", ["Application for the patent", "Examination of the patent", "Grant and sealing of the patent", "Opposition to the patent"], 0],
+      [181, 2, "Who can file an application for a patent under the Indian Patent Act, 1970?", ["The true and first inventor or their legal representative", "Any person with an idea", "Only legal entities", "Any employee of a company"], 0],
+      [182, 2, "Where is the publication of a patent application notified?", ["In the Official Gazette or Patent Office Journals", "In a local newspaper", "On the company’s website", "In a scientific journal"], 0],
+      [183, 2, "What happens if no request for examination is made within the prescribed period?", ["The application is treated as withdrawn", "The patent is automatically granted", "The patent is published without examination", "The applicant is fined"], 0],
+      [184, 2, "Within how many months must the First Examination Report (FER) be responded to by the applicant?", ["6 months", "3 months", "9 months", "12 months"], 0],
+      [185, 2, "What is the maximum period within which a request for examination must be filed from the date of priority or filing?", ["48 months", "24 months", "36 months", "60 months"], 0],
+      [186, 2, "Who can file a pre-grant opposition to a patent?", ["Any interested person", "Only the inventor", "Only the government", "Only the patent examiner"], 0],
+      [187, 2, "What happens to a patented invention after the patent expires?", ["It becomes open to the public for free use", "It remains the property of the patent holder", "It can only be used with the government’s permission", "It is automatically renewed for another 20 years"], 0],
+      [188, 2, "Within how many months from the advertisement date can a pre-grant opposition be filed?", ["4 months", "2 months", "6 months", "3 months"], 0],
+      [189, 2, "What must be included in a post-grant opposition notice?", ["Written statement and evidence", "A simple objection", "Only the applicant’s name", "Only the patent number"], 0],
+      [190, 2, "Under which section of the Act is the grant and sealing of a patent handled?", ["Section 43", "Section 11A", "Section 25", "Section 9"], 0],
+      [191, 2, "When is the renewal fee payable after the grant of patent?", ["Third year", "First year", "Second year", "Fifth year"], 0],
+      [192, 2, "What is the maximum period for applying to restore a lapsed patent due to non-payment of renewal fees?", ["18 months", "24 months", "6 months", "12 months"], 0],
+      [193, 2, "Which system is employed in patent law that prioritizes the first person to file a patent application?", ["First to file", "First to invent", "First to publish", "First to market"], 0],
+      [194, 2, "What could jeopardize the chance of obtaining a patent?", ["Publishing the invention before applying for a patent", "Consulting a patent agent", "Filing the application early", "Keeping the invention secret"], 0],
+      [195, 2, "What is advisable for inventors to file as soon as their idea takes a definite shape?", ["Provisional Specification", "Complete Specification", "Final Examination Report", "Renewal Application"], 0],
+      [196, 2, "Which form is used for requesting early publication of a patent application?", ["Form 9", "Form 1", "Form 5", "Form 18"], 0],
+      [197, 2, "Which document must be submitted if the priority date is claimed in a convention application?", ["Priority document", "Declaration of inventorship", "Abstract of the invention", "Power of attorney"], 0],
+      [198, 2, "Which of the following cannot be patented?", ["Aesthetic creations", "A new and useful machine", "A new substance produced by manufacture", "A process to improve a known apparatus"], 0],
+      [199, 2, "How many copies of the application form are required for filing a patent application?", ["Three", "Four", "One", "Two"], 0],
+      [200, 2, "What is the penalty for not meeting the objections in the First Examination Report (FER) within 12 months?", ["The application is deemed abandoned", "Fine is imposed", "Patent is granted automatically", "The application is sent for re-examination"], 0],
+      [201, 2, "What section of the Patent Act outlines the grounds for opposition?", ["Section 25", "Section 43", "Section 7", "Section 9"], 0],
+      [202, 2, "Which form is required for filing a post-grant opposition?", ["Form 7", "Form 18", "Form 5", "Form 9"], 0],
+      [203, 2, "What is one common mistake made by inventors that could harm their patent application?", ["Publicly disclosing the invention before filing for a patent", "Hiring a patent agent", "Filing the patent too early", "Filing without a power of attorney"], 0],
+      [204, 2, "What is a key consideration when deciding where to patent an invention?", ["Where the product is likely to be commercialized", "Where the inventor's family lives", "Where the inventor vacations", "Where the inventor's competitors are located"], 0],
+      [205, 2, "Which route involves filing a patent application in each country individually?", ["National route", "International route", "Regional route", "Global route"], 0],
+      [206, 2, "What does licensing a patent involve?", ["Granting permission to another party to use the patented invention", "Filing a patent in multiple countries", "Selling the patent outright", "Manufacturing the product yourself"], 0],
+      [207, 2, "What is an advantage of licensing a patent?", ["It provides an additional source of revenue", "It reduces legal costs", "It simplifies the patent process", "It limits the market reach of the invention"], 0],
+      [208, 2, "What is an exclusive license?", ["A single licensee has the right to use the patented technology", "Multiple licensees share the rights", "The patent owner retains full rights", "The patent owner cannot use the technology"], 0],
+      [209, 2, "In which of the following cases is a patent not advisable?", ["When the invention is easy to reverse engineer", "When there is a high market potential", "When investors are interested in the invention", "When the invention aligns with business strategy"], 0],
+      [210, 2, "What is cross-licensing?", ["Two competitors exchange rights to each other's patents", "Selling the patent to the highest bidder", "Licensing to multiple companies", "Licensing without any fees"], 0],
+      [211, 2, "What is a compulsory license?", ["A government-mandated license when public interest is involved", "A license that is automatically granted after three years", "A license that is required in every country", "A license granted by the patent owner under pressure"], 0],
+      [212, 2, "When can a compulsory license be terminated under Indian law?", ["If the circumstances that led to its grant no longer exist", "Only after the patent expires", "When the patent owner demands it", "After five years of the license being in effect"], 0],
+      [213, 2, "What is considered an infringement of a patent?", ["Unauthorized use of the patented invention", "Improving upon the patented invention", "Filing a patent in another country", "Using the invention with the owner's consent"], 0],
+      [214, 2, "What must an inventor provide to a patent attorney for effective patent drafting?", ["Complete details of the invention, including failures", "Only the successful parts of the invention", "Only the final product", "A summary of the invention"], 0],
+      [215, 2, "What does Section 107A of the Indian Patent Act state?", ["Certain acts related to development and submission of information are not considered infringement", "All uses of a patented invention are considered infringement", "Infringement can only occur in the country of the patent holder", "Importing patented products is illegal"], 0],
+      [216, 2, "What relief can a patentee seek in case of infringement under Indian law?", ["Injunction and damages", "License cancellation", "Public apology from the infringer", "Patent revocation"], 0],
+      [217, 2, "What is one advantage of arbitration in patent disputes?", ["It is less formal and shorter than court proceedings", "It allows public scrutiny", "It is always free of charge", "It guarantees a favourable outcome for the patentee"], 0],
+      [218, 2, "Why might a company choose to send a ‘cease and desist letter’?", ["To inform the alleged infringer of a potential patent conflict", "To revoke the infringer's patent", "To license the patent to the infringer", "To initiate a criminal case"], 0],
+      [219, 2, "What is the purpose of a ‘cease and desist letter’?", ["To stop infringing activities", "To terminate a patent", "To grant a license", "To enforce a compulsory license"], 0],
+      [220, 2, "Who typically owns the rights to a patent in the case of an employee invention?", ["The employer", "Both the employee and employer jointly", "The employee", "The government"], 0],
+      [221, 2, "Which organization provides services for alternative dispute resolution?", ["World Intellectual Property Organization (WIPO)", "World Trade Organization (WTO)", "European Patent Office (EPO)", "International Monetary Fund (IMF)"], 0],
+      [222, 2, "What is the role of the WIPO Arbitration and Mediation Centre?", ["To provide alternative dispute resolution services", "To file patents internationally", "To enforce patent laws", "To draft patent agreements"], 0],
+      [223, 2, "Which article of the TRIPS agreement provides for the right to information in infringement cases?", ["Article 47", "Article 45", "Article 46", "Article 44"], 0],
+      [224, 2, "What is the primary function of a trademark?", ["To identify the source of goods or services", "To increase product prices", "To protect intellectual property", "To advertise a company"], 0],
+      [225, 2, "Which of the following can be registered as a trademark in some countries?", ["Shapes of products", "Generic terms", "Flags of nations", "Personal names"], 0],
+      [226, 2, "Which of the following is NOT a characteristic of a trademark?", ["It should be descriptive of the product and its basic component/ingredients", "It must be distinctive", "It should be easy to spell and pronounce", "It should be easy to register"], 0],
+      [227, 2, "What is a service mark?", ["A mark used to distinguish services", "A trademark used for products", "A certification mark", "A well-known mark"], 0],
+      [228, 2, "What is the validity period of a registered trademark?", ["10 years and renewable", "5 years and renewable", "15 years and non-renewable", "20 years and then expires"], 0],
+      [229, 2, "Which type of mark is a coined or invented word with no intrinsic meaning?", ["Fanciful mark", "Descriptive mark", "Suggestive mark", "Arbitrary mark"], 0],
+      [230, 2, "Which of the following is NOT allowed for trademark registration in most jurisdictions?", ["A generic term", "A suggestive word", "A coined word", "A three-dimensional shape"], 0],
+
+      // ================= UNIT 3 (231 - 330) =================
+      [231, 3, "What is the primary objective of the Information Technology Act, 2000 (IT Act)?", ["To provide legal recognition to electronic transactions", "To regulate internet content", "To regulate telecom services", "To control computer hardware imports"], 0],
+      [232, 3, "What does Section 66 of the IT Act, 2000 pertain to?", ["Punishment for hacking", "Punishment for sending offensive messages", "Punishment for cyber terrorism", "Punishment for identity theft"], 0],
+      [233, 3, "What is 'cyber espionage'?", ["Unauthorized access and theft of confidential information for political or financial gain", "Attacking websites for fun", "Sending spam emails", "Creating malware for profit"], 0],
+      [234, 3, "Which section of the IT Act, 2000 deals with the ‘Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011’?", ["Section 43A", "Section 44A", "Section 45A", "Section 46A"], 0],
+      [235, 3, "Under the IT Act, 2000, who can be considered as an ‘Intermediary’?", ["Internet Service Providers", "Government Agencies", "Banks", "All of these"], 0],
+      [236, 3, "Which section of the IT Act, 2000 deals with ‘Cyber Appellate Tribunal’?", ["Section 49", "Section 48", "Section 50", "Section 51"], 0],
+      [237, 3, "Which section of the IT Act, 2000 defines ‘Digital Signature’?", ["Section 2(p)", "Section 2(r)", "Section 2(s)", "Section 2(q)"], 0],
+      [238, 3, "Which section of the IT Act, 2000 provides for ‘Power to Issue Directions’?", ["Section 69", "Section 70", "Section 67", "Section 68"], 0],
+      [239, 3, "Under the IT Act, 2000, which section addresses ‘Cyber Terrorism’?", ["Section 66F", "Section 66E", "Section 66D", "Section 66B"], 0],
+      [240, 3, "What is the primary purpose of the ‘Digital Signature’ under the IT Act, 2000?", ["To authenticate the identity of the sender", "To provide encryption services", "To secure network connections", "To prevent unauthorized access"], 0],
+      [241, 3, "Which section of the IT Act, 2000 provides for ‘Compensation for Failure to Protect Data’?", ["Section 43A", "Section 45A", "Section 46A", "Section 44A"], 0],
+      [242, 3, "Which authority is responsible for the oversight of the implementation of the IT Act, 2000?", ["Ministry of Electronics and Information Technology (MeitY)", "Reserve Bank of India (RBI)", "Department of Telecommunications (DoT)", "Central Bureau of Investigation (CBI)"], 0],
+      [243, 3, "The IT Act, 2000 was enacted in India to address issues related to:", ["Cybercrime and electronic commerce", "Intellectual property rights", "Telecommunication services", "Data privacy regulations"], 0],
+      [244, 3, "Under the IT Act, 2000, which section provides for the ‘Penalty for Failure to Furnish Information’?", ["Section 77", "Section 78", "Section 79", "Section 76"], 0],
+      [245, 3, "Which section of the IT Act, 2000, deals with the legal recognition of electronic records?", ["Section 4", "Section 6", "Section 5", "Section 7"], 0],
+      [246, 3, "The IT Act, 2000, provides legal recognition to electronic contracts through which section?", ["Section 10A", "Section 14A", "Section 12A", "Section 13A"], 0],
+      [247, 3, "What does Section 2(w) of the IT Act, 2000 define?", ["Electronic record", "Digital signature", "Electronic commerce", "Intermediary"], 0],
+      [248, 3, "Which rule under the IT Act, 2000, pertains to the ‘Information Technology (Intermediaries Guidelines) Rules, 2011’?", ["Rule 3", "Rule 4", "Rule 5", "Rule 6"], 0],
+      [249, 3, "What does Section 79 of the IT Act, 2000, primarily address?", ["Liability of intermediaries", "Cyber crimes", "Electronic contracts", "Digital signatures"], 0],
+      [250, 3, "Which section of the IT Act, 2000, mandates that electronic records must be maintained for a minimum period?", ["Section 11", "Section 10A", "Section 12", "Section 13"], 0],
+      [251, 3, "Under the IT Act, 2000, what is the primary legal requirement for digital signatures?", ["Must be certified by a Certifying Authority", "Must be encrypted", "Must be registered with the government", "Must be stored on a secure server"], 0],
+      [252, 3, "What does Section 66E of the IT Act, 2000, address?", ["Punishment for capturing, publishing, or transmitting obscene material", "Identity theft", "Cyber terrorism", "Hacking"], 0],
+      [253, 3, "Which section of the IT Act, 2000, provides guidelines for the formation and implementation of electronic contracts?", ["Section 10", "Section 11", "Section 12", "Section 13"], 0],
+      [254, 3, "Which section of the IT Act, 2000 deals with the definition of ‘computer’ and ‘computer system’?", ["Section 2", "Section 3", "Section 4", "Section 5"], 0],
+      [255, 3, "Under the IT Act, 2000, what must a company do to comply with regulations on privacy and security of data?", ["Implement reasonable security practices", "Appoint a Data Protection Officer", "Obtain consent for data sharing", "Regularly audit IT infrastructure"], 0],
+      [256, 3, "Which section deals with the power to issue directions for the interception, monitoring, and decryption of information?", ["Section 69", "Section 66F", "Section 72", "Section 78"], 0],
+      [257, 3, "What does Section 43A of the IT Act, 2000, provide for?", ["Protection of personal data", "Penalties for cyber crimes", "Compensation for damages", "Regulation of digital certificates"], 0],
+      [258, 3, "The ‘Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011’ are framed under which section of the IT Act, 2000?", ["Section 43A", "Section 45", "Section 46", "Section 44"], 0],
+      [259, 3, "Which authority is responsible for setting standards for digital signatures and certifying authorities?", ["Controller of Certifying Authorities (CCA)", "Reserve Bank of India (RBI)", "Cyber Appellate Tribunal", "Ministry of Electronics and Information Technology (MeitY)"], 0],
+      [260, 3, "Under the IT Act, 2000, which section addresses the liability of online platforms for user-generated content?", ["Section 79", "Section 82", "Section 80", "Section 81"], 0],
+      [261, 3, "Which section of the IT Act, 2000, deals with the 'Adjudication of disputes'?", ["Section 48", "Section 46", "Section 47", "Section 49"], 0],
+      [262, 3, "What is the focus of Section 66D of the IT Act, 2000?", ["Phishing", "Identity theft", "Cyber terrorism", "Cyber harassment"], 0],
+      [263, 3, "Which section of the IT Act, 2000, is concerned with the offense of sending offensive messages through communication service, etc.?", ["Section 66A", "Section 66B", "Section 66C", "Section 66D"], 0],
+      [264, 3, "Under the IT Act, 2000, what is required for the validity of an electronic record?", ["It must be authenticated using a digital signature", "It must be signed by a physical signature", "It must be printed on paper", "It must be verified by a government agency"], 0],
+      [265, 3, "What does Section 43 of the IT Act, 2000 pertain to?", ["Compensation for damages to the computer system", "Penalties for contraventions", "Definition of cybercrime", "Power to investigate cybercrimes"], 0],
+      [266, 3, "Which section of the IT Act, 2000, empowers the Central Government to prescribe additional rules and regulations for e-commerce?", ["Section 74", "Section 72", "Section 73", "Section 70"], 0],
+      [267, 3, "What is the primary goal of e-Governance?", ["To enhance transparency, efficiency, and accessibility in government services", "To improve public sector profits", "To reduce government employee count", "To regulate private sector businesses"], 0],
+      [268, 3, "Which of the following is a key component of e-Governance?", ["Digital literacy", "Financial audits", "Print media", "Telephone services"], 0],
+      [269, 3, "Which Indian government initiative is aimed at providing a common electronic platform for various services and information?", ["Digital India", "National Digital Library", "Public Service Delivery System", "Smart Cities Mission"], 0],
+      [270, 3, "What is the primary focus of the National e-Governance Plan (NeGP) in India?", ["To provide seamless delivery of services through IT", "To enhance educational standards", "To regulate financial markets", "To improve road infrastructure"], 0],
+      [271, 3, "Which of the following is NOT a benefit of e-Governance?", ["Higher government spending", "Increased transparency", "Reduced bureaucratic delays", "Improved public access to services"], 0],
+      [272, 3, "Which of the following is a common tool used in e-Governance for citizen interaction?", ["E-mail", "Television", "Radio", "Print Newspapers"], 0],
+      [273, 3, "What does the term \"e-Governance\" primarily refer to?", ["The use of technology to provide government services and information", "Electronic communication within the government", "Electronic voting systems", "Online advertising by the government"], 0],
+      [274, 3, "Which initiative aims to provide a single-window clearance system for various government services in India?", ["e-District", "e-Tendering", "e-Procurement", "e-Citizen"], 0],
+      [275, 3, "What is the purpose of the e-Governance initiative known as \"Aadhaar\"?", ["To create a national digital identity system", "To regulate agricultural subsidies", "To promote tourism", "To improve road safety"], 0],
+      [276, 3, "Which body is responsible for adjudicating cybercrimes and disputes under the IT Act?", ["Cyber Appellate Tribunal", "Supreme Court", "High Court", "District Court"], 0],
+      [277, 3, "Which system is designed to enhance government efficiency and service delivery through a digital interface?", ["ERP (Enterprise Resource Planning)", "GIS (Geographic Information System)", "CRM (Customer Relationship Management)", "MIS (Management Information System)"], 0],
+      [278, 3, "Which of the following is a major challenge in implementing e-Governance?", ["Limited availability of IT infrastructure", "Absence of government support", "High cost of technology", "Lack of interest from the public"], 0],
+      [279, 3, "What does the term \"e-Government\" often encompass?", ["All government-related operations and services managed electronically", "Only online services for citizens", "The creation of government websites", "The use of social media for government announcements"], 0],
+      [280, 3, "Which of the following is an example of a citizen-centric e-Governance service?", ["Online tax filing", "Internal staff training programs", "Government research projects", "Government procurement processes"], 0],
+      [281, 3, "The implementation of e-Governance typically requires which of the following?", ["Advanced hardware and software infrastructure", "Decrease in public involvement", "More paperwork", "Removal of all traditional government services"], 0],
+      [282, 3, "Which of the following frameworks supports the integration of various e-Governance services and applications?", ["SOA (Service-Oriented Architecture)", "ERP (Enterprise Resource Planning)", "BPR (Business Process Reengineering)", "CRM (Customer Relationship Management)"], 0],
+      [283, 3, "Which term refers to the process of ensuring that e-Governance systems are accessible and usable by people with disabilities?", ["E-Accessibility", "Digital inclusion", "Data privacy", "IT compliance"], 0],
+      [284, 3, "What role does cloud computing play in e-Governance?", ["It provides scalable and cost-effective infrastructure for government services", "It increases government expenditure", "It eliminates the need for data security", "It reduces the need for digital literacy"], 0],
+      [285, 3, "Which of the following is an e-Governance initiative aimed at improving public service delivery in rural areas of India?", ["Common Service Centers (CSCs)", "Digital India Hub", "E-Governance Gateway", "E-Village Program"], 0],
+      [286, 3, "Which concept involves using data collected from e-Governance systems to make informed policy decisions?", ["Data analytics", "Traditional governance", "Document management", "Paper-based surveys"], 0],
+      [287, 3, "What is the role of the Controller of Certifying Authorities (CCA) under the IT Act?", ["To issue digital certificates", "To regulate internet service providers", "To certify electronic documents", "To investigate cybercrime"], 0],
+      [288, 3, "What is the primary benefit of integrating e-Governance with mobile technology?", ["Increased access to government services for people on the go", "Reduced internet speed", "Higher operational costs", "Decreased security"], 0],
+      [289, 3, "What is the primary purpose of a digital signature?", ["To verify the authenticity of a digital message or document", "To encrypt data", "To create a digital document", "To modify digital content"], 0],
+      [290, 3, "Which section of the IT Act, 2000 deals with digital signatures in India?", ["Section 5", "Section 10", "Section 6", "Section 3"], 0],
+      [291, 3, "What technology is commonly used to create digital signatures?", ["Public Key Infrastructure (PKI)", "Blockchain", "Symmetric Encryption", "File Compression"], 0],
+      [292, 3, "What is an electronic signature?", ["Any form of signature used in electronic communication", "A physical signature scanned into a digital format", "An encrypted code used for signing digital documents", "A signature created with a stylus or mouse on a digital device"], 0],
+      [293, 3, "Which of the following is a characteristic of a digital signature?", ["It uses a private key to sign and a public key to verify", "It is typically used for physical documents", "It can be easily forged", "It does not require encryption"], 0],
+      [294, 3, "Which component of a digital signature is kept secret?", ["Private key", "Public key", "Certificate Authority (CA)", "Hash value"], 0],
+      [295, 3, "What role does a Certificate Authority (CA) play in digital signatures?", ["It validates and issues digital certificates", "It generates private keys", "It encrypts documents", "It stores digital signatures"], 0],
+      [296, 3, "Which standard is commonly used for digital signatures in the context of the IT Act, 2000 in India?", ["X.509", "SHA-256", "ISO 27001", "RSA"], 0],
+      [297, 3, "Which of the following statements is true about electronic signatures under the IT Act, 2000?", ["Electronic signatures are equivalent to handwritten signatures", "Electronic signatures must be encrypted for security", "Electronic signatures require physical presence for verification", "Electronic signatures are not legally recognized"], 0],
+      [298, 3, "Which section of the IT Act, 2000 deals with the appointment of the Controller of Certifying Authorities?", ["Section 18", "Section 20", "Section 21", "Section 19"], 0],
+      [299, 3, "Which of the following is an example of an electronic signature?", ["A typed name at the end of an email", "A digital certificate", "A handwritten signature scanned into a PDF", "An encrypted hash value"], 0],
+      [300, 3, "What is the primary advantage of using digital signatures over traditional handwritten signatures?", ["They provide a higher level of security and verification", "They are easier to forge", "They can be used for physical documents", "They require no encryption"], 0],
+      [301, 3, "Which of the following is NOT a common use of digital signatures?", ["Encrypting email content", "Verifying the authenticity of digital documents", "Ensuring data integrity", "Providing proof of identity"], 0],
+      [302, 3, "Which law or regulation governs the use of digital signatures in India?", ["The IT Act, 2000", "The Digital Signature Act", "The Cybersecurity Act", "The Data Protection Act"], 0],
+      [303, 3, "In the context of digital signatures, what does the term \"hash function\" refer to?", ["A method to create a unique fingerprint of data", "A type of digital certificate", "A technique to encrypt data", "A service provided by Certificate Authorities"], 0],
+      [304, 3, "What is the purpose of the public key in digital signatures?", ["To verify the signature", "To store the signature", "To encrypt the signature", "To generate the signature"], 0],
+      [305, 3, "Which document format commonly supports digital signatures?", ["PDF", "HTML", "JPEG", "TXT"], 0],
+      [306, 3, "What does the term \"non-repudiation\" mean in the context of digital signatures?", ["The signer cannot deny having signed the document", "The signature can be easily removed", "The document can be altered after signing", "The signature can be replicated without authorization"], 0],
+      [307, 3, "Which technology ensures that a digital signature is associated with a specific document and signer?", ["Time stamping", "Encryption", "Hashing", "Watermarking"], 0],
+      [308, 3, "What is an essential feature of a digital signature that makes it different from a simple electronic signature?", ["Digital signatures use cryptographic techniques", "Digital signatures require a physical pen", "Digital signatures are less secure", "Digital signatures are used only for email communications"], 0],
+      [309, 3, "The IT Act, 2000 was amended by which act to include provisions related to cyber terrorism?", ["IT (Amendment) Act, 2006", "IT (Amendment) Act, 2010", "IT (Amendment) Act, 2013", "IT (Amendment) Act, 2015"], 0],
+      [310, 3, "What does the term \"digital certificate\" refer to in the context of digital signatures?", ["A file containing the public key and identity of the certificate holder", "A document signed with a digital signature", "A type of encryption algorithm", "A digital representation of a handwritten signature"], 0],
+      [311, 3, "Which of the following is an example of a cybercrime?", ["Identity theft", "Physical theft", "Vandalism of property", "Bank robbery"], 0],
+      [312, 3, "What does the term 'phishing' refer to in the context of cybercrimes?", ["Fraudulent attempts to obtain sensitive information through deceptive emails or websites", "Hacking into networks", "Stealing physical hardware", "Planting malware on a device"], 0],
+      [313, 3, "Which law addresses cybercrimes in India?", ["The IT Act, 2000", "The Indian Penal Code (IPC)", "The Cybersecurity Act", "The Data Protection Act"], 0],
+      [314, 3, "What is 'ransomware'?", ["Malware demanding payment for decryption", "Software that improves system performance", "A type of firewall", "An anti-virus program"], 0],
+      [315, 3, "Which section of the IT Act, 2000 deals with 'punishment for identity theft'?", ["Section 66C", "Section 66D", "Section 66A", "Section 66B"], 0],
+      [316, 3, "What is 'DDoS' an acronym for in cybercrimes?", ["Distributed Denial of Service", "Direct Denial of Service", "Distributed Data Service", "Direct Data Service"], 0],
+      [317, 3, "Which of the following is a common method used in 'social engineering' attacks?", ["Manipulating individuals to divulge confidential information", "Installing malware", "Exploiting vulnerabilities in software", "Cracking encryption codes"], 0],
+      [318, 3, "Which type of malware is designed to gain unauthorized access to a system and monitor user activities?", ["Spyware", "Trojan horse", "Virus", "Worm"], 0],
+      [319, 3, "What is the primary objective of 'SQL injection' attacks?", ["To exploit vulnerabilities in web applications", "To bypass firewalls", "To encrypt user files", "To steal user passwords"], 0],
+      [320, 3, "Which section of the IT Act, 2000 addresses ‘Intermediary Liability’?", ["Section 79", "Section 80", "Section 81", "Section 82"], 0],
+      [321, 3, "What is 'cyberstalking'?", ["Using electronic communication to harass or intimidate someone", "Tracking online purchases", "Unauthorized access to social media accounts", "Hacking into government databases"], 0],
+      [322, 3, "Which section of the IT Act, 2000 deals with the 'punishment for sending offensive messages'?", ["Section 66A", "Section 66B", "Section 66", "Section 66C"], 0],
+      [323, 3, "What is 'cryptojacking'?", ["Unauthorized use of someone's computer to mine cryptocurrency", "A method to steal cryptocurrencies", "Encrypting files for ransom", "Hacking into crypto exchanges"], 0],
+      [324, 3, "What is a 'zero-day exploit'?", ["A vulnerability in software that is exploited before a fix is available", "A type of anti-virus software", "An email scam", "A zero-value financial scam"], 0],
+      [325, 3, "Which of the following best describes 'credential stuffing'?", ["Using stolen usernames and passwords to gain unauthorized access", "Reusing passwords across multiple sites", "Overloading a network with requests", "Installing ransomware on a system"], 0],
+      [326, 3, "What is 'man-in-the-middle' attack?", ["An attack where the attacker intercepts and possibly alters communication between two parties without their knowledge", "An attack that involves injecting code into an application", "An attack that shuts down a server", "An attack that manipulates database queries"], 0],
+      [327, 3, "Which of the following is an example of a phishing scam?", ["An email that appears to be from a legitimate source asking for login credentials", "A computer virus that corrupts files", "A device that monitors network traffic", "A website that offers free software downloads"], 0],
+      [328, 3, "Which section of the IT Act, 2000 is concerned with 'punishment for cyber terrorism'?", ["Section 66F", "Section 66D", "Section 66C", "Section 66E"], 0],
+      [329, 3, "What is 'data breach'?", ["Unauthorized access to or disclosure of sensitive data", "Mismanagement of data storage", "Data loss due to hardware failure", "Data corruption from software bugs"], 0],
+      [330, 3, "Which of the following is a preventive measure against cybercrimes?", ["Regularly updating software and systems", "Using outdated software", "Sharing passwords with others", "Ignoring security alerts"], 0]
+    ];
+
+    // ================= STATE & PERSISTENCE =================
+    const STORAGE_KEY = 'ipr_quiz_state_v3';
+    const LEGACY_KEY = 'ozwin_ipr_quiz_mobile_v2';
+
+    let state = {
+      filter: 'all',
+      mode: 'practice',
+      shuffleOptions: true,
+      shuffleQuestions: false,
+      searchQuery: '',
+      rangeStart: 1,
+      rangeEnd: 330,
+      currentIndex: 0,
+      answers: {},
+      bookmarks: [],
+      optionOrderMap: {},
+      streak: 0,
+      darkMode: false,
+      soundEnabled: true,
+      sessions: [],
+      activeSessionId: null
+    };
+
+    let filteredQuestions = [];
+    let toastTimer = null;
+    let currentSession = null;
+
+    let sessionDraft = { units: [1, 2, 3], scope: 'all', mode: 'practice', shuffle: true };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state = { ...state, ...JSON.parse(raw) };
+        } else {
+          const legacy = localStorage.getItem(LEGACY_KEY);
+          if (legacy) state = { ...state, ...JSON.parse(legacy) };
+          else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) state.darkMode = true;
+        }
+        if (!Array.isArray(state.sessions)) state.sessions = [];
+      } catch (e) {
+        console.warn('Storage read skipped:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Storage write skipped:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      toast.textContent = msg;
+      toast.classList.remove('hidden', 'animate-toast');
+      void toast.offsetWidth;
+      toast.classList.add('animate-toast');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2900);
+    }
+
+    // ================= SOUND ENGINE (Web Audio) =================
+    const SoundFX = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+          catch (e) { this.ctx = null; }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      tone(freq, delay, dur, type = 'sine', vol = 0.14, slideTo = null) {
+        if (!state.soundEnabled || !this.ctx) return;
+        const t0 = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(t0); osc.stop(t0 + dur + 0.05);
+      },
+      click() { this.tone(620, 0, 0.06, 'triangle', 0.07); },
+      toggle() { this.tone(880, 0, 0.07, 'sine', 0.09); },
+      pop() { this.tone(720, 0, 0.08, 'sine', 0.12, 1250); },
+      correct() {
+        [523.25, 659.25, 783.99].forEach((f, i) => this.tone(f, i * 0.07, 0.14, 'sine', 0.13));
+        this.tone(1567.98, 0.22, 0.2, 'triangle', 0.06);
+      },
+      wrong() {
+        this.tone(196, 0, 0.22, 'sawtooth', 0.1, 130);
+        this.tone(98, 0.05, 0.28, 'sine', 0.12);
+      },
+      streak() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, i * 0.06, 0.16, 'triangle', 0.12));
+      },
+      finish() {
+        const seq = [392, 523.25, 659.25, 783.99, 1046.5];
+        seq.forEach((f, i) => this.tone(f, i * 0.11, 0.3, 'sine', 0.13));
+        [523.25, 659.25, 783.99].forEach(f => this.tone(f, 0.6, 0.8, 'triangle', 0.05));
+      }
+    };
+
+    // ================= CONFETTI & FX =================
+    function triggerConfetti(opts = {}) {
+      const { originX = 0.5, originY = 0.45, count = 45, power = 1, colors = ['#F59E0B', '#10B981', '#6366F1', '#EC4899', '#38BDF8'] } = opts;
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const particles = Array.from({ length: count }, () => ({
+        x: canvas.width * originX + (Math.random() - 0.5) * 120,
+        y: canvas.height * originY,
+        vx: (Math.random() - 0.5) * 14 * power,
+        vy: -Math.random() * 11 * power - 4,
+        size: Math.random() * 7 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        alpha: 1
+      }));
+      let frame = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.alpha -= 0.022;
+          if (p.alpha > 0) {
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+          }
+        });
+        frame++;
+        if (frame < 55) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    function triggerConfettiCannons() {
+      triggerConfetti({ originX: 0.12, originY: 0.75, count: 55, power: 1.4 });
+      triggerConfetti({ originX: 0.88, originY: 0.75, count: 55, power: 1.4 });
+      setTimeout(() => triggerConfetti({ originX: 0.5, originY: 0.35, count: 60, power: 1.2 }), 350);
+    }
+
+    function screenPulse() {
+      const el = document.getElementById('screenPulse');
+      el.classList.remove('go');
+      void el.offsetWidth;
+      el.classList.add('go');
+    }
+
+    // ================= HELPERS =================
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getQuestionById(id) {
+      return QUESTION_BANK.find(q => q[0] === id) || null;
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', !!state.darkMode);
+    }
+
+    function applySoundUI() {
+      document.getElementById('soundOnIcon').classList.toggle('hidden', !state.soundEnabled);
+      document.getElementById('soundOffIcon').classList.toggle('hidden', state.soundEnabled);
+    }
+
+    function checkChallengeParams() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const challenger = params.get('challenge');
+        const score = params.get('score');
+        const unit = params.get('unit');
+        if (challenger) {
+          const unitLabel = unit && unit !== 'all' ? ` (Unit ${unit})` : ' (All Units)';
+          const scorePart = score ? `Beat their score of ${score}${unitLabel}!` : 'Try to ace the 330-question bank!';
+          document.getElementById('challengeBannerText').textContent = `Challenge from ${challenger}: ${scorePart}`;
+          document.getElementById('challengeBanner').classList.remove('hidden');
+        }
+      } catch (e) {
+        console.warn('URL parse skipped:', e);
+      }
+    }
+
+    // ================= SESSION PLUMBING =================
+    function getActiveSession() {
+      return state.sessions.find(s => s.id === state.activeSessionId) || null;
+    }
+
+    function currentList() {
+      if (currentSession) return currentSession.questionIds.map(getQuestionById).filter(Boolean);
+      return filteredQuestions;
+    }
+
+    function currentIndex() {
+      return currentSession ? (currentSession.index || 0) : state.currentIndex;
+    }
+
+    function setIndex(i) {
+      if (currentSession) currentSession.index = i;
+      else state.currentIndex = i;
+    }
+
+    function isModePractice() {
+      return currentSession ? currentSession.mode === 'practice' : state.mode === 'practice';
+    }
+
+    function getOptionOrder(qId) {
+      const map = currentSession ? currentSession.orderMap : state.optionOrderMap;
+      const shuffle = currentSession ? true : state.shuffleOptions;
+      if (!shuffle) return [0, 1, 2, 3];
+      if (!map[qId]) {
+        const arr = [0, 1, 2, 3];
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        map[qId] = arr;
+        saveState();
+      }
+      return map[qId];
+    }
+
+    function updateSessionBanner() {
+      const banner = document.getElementById('sessionBanner');
+      if (!currentSession) {
+        banner.classList.add('hidden');
+        document.getElementById('studyFiltersRow').classList.remove('hidden');
+        document.getElementById('sessionChip').classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      document.getElementById('studyFiltersRow').classList.add('hidden');
+      document.getElementById('sessionChip').classList.remove('hidden');
+      document.getElementById('sessionBannerName').textContent = currentSession.name;
+      const total = currentSession.questionIds.length;
+      const answered = Object.keys(currentSession.answers).length;
+      let correct = 0;
+      currentSession.questionIds.forEach(id => {
+        const q = getQuestionById(id);
+        if (q && currentSession.answers[id] !== undefined && currentSession.answers[id] === q[4]) correct++;
+      });
+      document.getElementById('sessionBannerProgress').textContent = `${answered}/${total}`;
+      document.getElementById('sessionBannerScore').textContent = `${correct} correct`;
+      document.getElementById('sessionBannerFill').style.width = `${total ? Math.round((answered / total) * 100) : 0}%`;
+    }
+
+    function enterSession(id) {
+      const s = state.sessions.find(x => x.id === id);
+      if (!s) return;
+      if (s.completed) {
+        s.answers = {};
+        s.orderMap = {};
+        s.index = 0;
+        s.completed = false;
+        showToast('🔄 Session restarted');
+      }
+      state.activeSessionId = id;
+      currentSession = s;
+      saveState();
+      updateSessionBanner();
+      updateStatsUI();
+      renderQuestion();
+    }
+
+    function exitSession(showToastMsg = true) {
+      state.activeSessionId = null;
+      currentSession = null;
+      saveState();
+      updateSessionBanner();
+      updateStatsUI();
+      renderQuestion();
+      if (showToastMsg) showToast('Returned to study mode');
+    }
+
+    function finishSession() {
+      currentSession.completed = true;
+      saveState();
+      SoundFX.finish();
+      triggerConfettiCannons();
+      screenPulse();
+      openSessionDoneModal();
+    }
+
+    function sessionMissedIds(s) {
+      return s.questionIds.filter(id => {
+        const q = getQuestionById(id);
+        return q && s.answers[id] !== undefined && s.answers[id] !== q[4];
+      });
+    }
+
+    // ================= FILTERS =================
+    function rebuildFilteredQuestions(preserveQuestionId = null) {
+      let list = QUESTION_BANK.filter(q => {
+        const [id, unit, text, opts, correctIdx] = q;
+        if (id < state.rangeStart || id > state.rangeEnd) return false;
+        if (state.filter === '1' && unit !== 1) return false;
+        if (state.filter === '2' && unit !== 2) return false;
+        if (state.filter === '3' && unit !== 3) return false;
+        if (state.filter === 'bookmarked' && !state.bookmarks.includes(id)) return false;
+        if (state.filter === 'missed') {
+          const ans = state.answers[id];
+          if (ans === undefined || ans === correctIdx) return false;
+        }
+        if (state.searchQuery.trim() !== '') {
+          const query = state.searchQuery.trim().toLowerCase();
+          if (query.startsWith('#')) {
+            const num = parseInt(query.slice(1), 10);
+            if (!isNaN(num)) return id === num;
+          }
+          if (!isNaN(Number(query)) && id === Number(query)) return true;
+          if (!text.toLowerCase().includes(query) && !opts.some(o => o.toLowerCase().includes(query))) return false;
+        }
+        return true;
+      });
+
+      if (state.shuffleQuestions) {
+        list = [...list];
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+      }
+
+      filteredQuestions = list;
+      if (preserveQuestionId !== null) {
+        const found = filteredQuestions.findIndex(q => q[0] === preserveQuestionId);
+        state.currentIndex = found >= 0 ? found : 0;
+      } else if (state.currentIndex >= filteredQuestions.length) {
+        state.currentIndex = Math.max(0, filteredQuestions.length - 1);
+      }
+    }
+
+    // ================= STATS =================
+    function updateStatsUI() {
+      let correct = 0;
+      let wrong = 0;
+      QUESTION_BANK.forEach(q => {
+        const ans = state.answers[q[0]];
+        if (ans !== undefined) { if (ans === q[4]) correct++; else wrong++; }
+      });
+
+      document.getElementById('statCorrect').textContent = `✓${correct}`;
+      document.getElementById('statWrong').textContent = `✕${wrong}`;
+      document.getElementById('savedCountBadge').textContent = `(${state.bookmarks.length})`;
+      document.getElementById('missedCountBadge').textContent = `(${wrong})`;
+      document.getElementById('sessionsCountBadge').textContent = `(${state.sessions.length})`;
+
+      const streakEl = document.getElementById('streakBadge');
+      if (state.streak >= 2) {
+        const newTxt = `🔥${state.streak}`;
+        if (streakEl.textContent !== newTxt) {
+          streakEl.textContent = newTxt;
+          streakEl.classList.remove('hidden', 'flame-pop');
+          void streakEl.offsetWidth;
+          streakEl.classList.add('flame-pop');
+        }
+      } else {
+        streakEl.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const isActive = btn.dataset.filter === state.filter && !currentSession;
+        btn.className = isActive
+          ? 'filter-btn btn-press shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold chip-active'
+          : 'filter-btn btn-press shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold glass text-slate-700 dark:text-slate-300';
+      });
+
+      const practiceBtn = document.getElementById('modePracticeBtn');
+      const examBtn = document.getElementById('modeExamBtn');
+      if (state.mode === 'practice') {
+        practiceBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-amber-300 dark:bg-amber-400 dark:text-slate-950 transition';
+        examBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-600 dark:text-slate-400 transition';
+      } else {
+        examBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-amber-300 dark:bg-amber-400 dark:text-slate-950 transition';
+        practiceBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-600 dark:text-slate-400 transition';
+      }
+
+      updateSessionBanner();
+    }
+
+    // ================= RENDER QUESTION =================
+    function renderQuestion() {
+      const quizCard = document.getElementById('quizCard');
+      const emptyState = document.getElementById('emptyState');
+      const list = currentList();
+
+      if (list.length === 0) {
+        quizCard.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        document.getElementById('progressLabel').textContent = '0 Questions';
+        document.getElementById('progressBarFill').style.width = '0%';
+        renderGrids();
+        return;
+      }
+
+      quizCard.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+
+      const idx = Math.min(currentIndex(), list.length - 1);
+      setIndex(idx);
+      const q = list[idx];
+      const [id, unit, text, options, correctOrigIdx] = q;
+      const answersMap = currentSession ? currentSession.answers : state.answers;
+      const userOrigIdx = answersMap[id];
+      const isBookmarked = state.bookmarks.includes(id);
+
+      const answeredInList = list.filter(item => answersMap[item[0]] !== undefined).length;
+      const pct = Math.round(((idx + 1) / list.length) * 100);
+      document.getElementById('progressLabel').textContent = `Question ${idx + 1} / ${list.length}`;
+      document.getElementById('answeredLabel').textContent = `${answeredInList} Answered`;
+      document.getElementById('progressBarFill').style.width = `${pct}%`;
+
+      document.getElementById('questionNumberBadge').textContent = `#${String(id).padStart(3, '0')}`;
+      document.getElementById('unitBadge').textContent = `Unit ${unit}`;
+
+      quizCard.classList.remove('q-enter');
+      void quizCard.offsetWidth;
+      quizCard.classList.add('q-enter');
+
+      document.getElementById('questionText').textContent = text;
+
+      const bookmarkBtn = document.getElementById('bookmarkBtn');
+      const bookmarkIcon = document.getElementById('bookmarkIcon');
+      const bookmarkText = document.getElementById('bookmarkText');
+      if (isBookmarked) {
+        bookmarkBtn.className = 'btn-press inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border-2 border-amber-500 bg-amber-300 text-slate-950 text-xs font-extrabold';
+        bookmarkIcon.textContent = '★';
+        bookmarkText.textContent = 'Saved';
+      } else {
+        bookmarkBtn.className = 'btn-press inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-600 dark:text-slate-300';
+        bookmarkIcon.textContent = '☆';
+        bookmarkText.textContent = 'Save';
+      }
+
+      const optionOrder = getOptionOrder(id);
+      const labels = ['A', 'B', 'C', 'D'];
+      const optionsContainer = document.getElementById('optionsContainer');
+      optionsContainer.innerHTML = '';
+
+      optionOrder.forEach((origIdx, visualIdx) => {
+        const optText = options[origIdx];
+        const isSelected = userOrigIdx === origIdx;
+        const isCorrectOption = origIdx === correctOrigIdx;
+        const showFeedback = isModePractice() && userOrigIdx !== undefined;
+
+        let btnClasses = 'option-btn btn-press w-full min-h-[54px] text-left p-3.5 sm:p-4 rounded-2xl border-2 flex items-center gap-3.5 opt-in ';
+        let badgeClasses = 'font-mono w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold shrink-0 border ';
+
+        if (showFeedback) {
+          if (isCorrectOption) {
+            btnClasses += 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-100';
+            badgeClasses += 'bg-emerald-500 text-slate-950 border-emerald-700';
+          } else if (isSelected && !isCorrectOption) {
+            btnClasses += 'border-rose-600 bg-rose-50 dark:bg-rose-950/50 text-rose-950 dark:text-rose-100';
+            badgeClasses += 'bg-rose-500 text-white border-rose-700';
+          } else {
+            btnClasses += 'border-slate-200 dark:border-slate-800 opacity-60';
+            badgeClasses += 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-transparent';
+          }
+        } else if (isSelected) {
+          btnClasses += 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-slate-950 dark:text-amber-100';
+          badgeClasses += 'bg-amber-400 text-slate-950 border-amber-600';
+        } else {
+          btnClasses += 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50';
+          badgeClasses += 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = btnClasses;
+        btn.style.animationDelay = `${visualIdx * 60}ms`;
+        btn.innerHTML = `
+          <span class="${badgeClasses}">${labels[visualIdx]}</span>
+          <span class="flex-1 text-sm sm:text-base font-semibold leading-snug">${escapeHtml(optText)}</span>
+          ${showFeedback && isCorrectOption ? '<span class="text-emerald-600 dark:text-emerald-400 font-extrabold text-lg shrink-0">✓</span>' : ''}
+          ${showFeedback && isSelected && !isCorrectOption ? '<span class="text-rose-600 dark:text-rose-400 font-extrabold text-lg shrink-0">✕</span>' : ''}
+        `;
+        btn.addEventListener('click', () => handleOptionSelect(id, origIdx, correctOrigIdx));
+        optionsContainer.appendChild(btn);
+
+        if (showFeedback && isCorrectOption && isSelected) {
+          btn.classList.add('animate-pulse-ok');
+        }
+      });
+
+      const feedbackBanner = document.getElementById('feedbackBanner');
+      if (isModePractice() && userOrigIdx !== undefined) {
+        feedbackBanner.classList.remove('hidden');
+        if (userOrigIdx === correctOrigIdx) {
+          feedbackBanner.className = 'mt-5 p-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 text-xs sm:text-sm font-bold animate-pop';
+          feedbackBanner.innerHTML = `✓ Correct! <span class="font-semibold">${escapeHtml(options[correctOrigIdx])}</span>`;
+        } else {
+          feedbackBanner.className = 'mt-5 p-3.5 rounded-2xl border-2 border-rose-600 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 text-xs sm:text-sm font-bold animate-pop';
+          feedbackBanner.innerHTML = `✕ Correct Answer: <span class="underline">${escapeHtml(options[correctOrigIdx])}</span>`;
+        }
+      } else {
+        feedbackBanner.classList.add('hidden');
+      }
+
+      const isFirst = idx === 0;
+      const isLast = idx === list.length - 1;
+      document.getElementById('prevBtnDesktop').disabled = isFirst;
+      document.getElementById('nextBtnDesktop').disabled = isLast;
+      document.getElementById('prevBtnMobile').disabled = isFirst;
+      document.getElementById('nextBtnMobile').disabled = isLast;
+
+      renderGrids();
+    }
+
+    function handleOptionSelect(qId, origIdx, correctOrigIdx) {
+      SoundFX.init();
+      const answersMap = currentSession ? currentSession.answers : state.answers;
+      const wasUnanswered = answersMap[qId] === undefined;
+      answersMap[qId] = origIdx;
+      state.answers[qId] = origIdx;
+
+      if (wasUnanswered) {
+        if (origIdx === correctOrigIdx) {
+          state.streak++;
+          SoundFX.correct();
+          if (state.streak > 0 && state.streak % 5 === 0) {
+            triggerConfetti({ originX: 0.5, originY: 0.4, count: 55, power: 1.15 });
+            screenPulse();
+            SoundFX.streak();
+            showToast(`🔥 ${state.streak} in a row! Keep going!`);
+          }
+        } else {
+          state.streak = 0;
+          if (isModePractice()) {
+            SoundFX.wrong();
+            const card = document.getElementById('quizCard');
+            card.classList.remove('animate-shake');
+            void card.offsetWidth;
+            card.classList.add('animate-shake');
+          } else {
+            SoundFX.click();
+          }
+        }
+      } else {
+        SoundFX.click();
+      }
+
+      saveState();
+      updateStatsUI();
+      renderQuestion();
+
+      if (currentSession) {
+        const total = currentSession.questionIds.length;
+        const answered = Object.keys(currentSession.answers).length;
+        if (answered >= total) {
+          setTimeout(() => {
+            if (currentSession && Object.keys(currentSession.answers).length >= currentSession.questionIds.length) finishSession();
+          }, 650);
+        }
+      }
+    }
+
+    // ================= GRIDS =================
+    function renderGrids() {
+      const list = currentList();
+      document.getElementById('desktopGridCount').textContent = `${list.length} Qs`;
+      const targets = [
+        document.getElementById('desktopNavigatorGrid'),
+        document.getElementById('mobileNavigatorGrid')
+      ];
+
+      targets.forEach(grid => {
+        if (!grid) return;
+        grid.innerHTML = '';
+        const answersMap = currentSession ? currentSession.answers : state.answers;
+        const bookmarksSet = currentSession ? currentSession.bookmarks || [] : state.bookmarks;
+
+        list.forEach((q, idx) => {
+          const id = q[0];
+          const correctIdx = q[4];
+          const userAns = answersMap[id];
+          const isCurrent = idx === currentIndex();
+          const isBookmarked = bookmarksSet.includes(id);
+
+          let cls = 'font-mono h-9 rounded-xl text-xs font-extrabold flex items-center justify-center relative transition border ';
+          if (isCurrent) {
+            cls += 'bg-amber-400 text-slate-950 border-amber-600 ring-2 ring-amber-400/50';
+          } else if (userAns !== undefined) {
+            if (!isModePractice()) {
+              cls += 'bg-indigo-500 text-white border-indigo-600';
+            } else if (userAns === correctIdx) {
+              cls += 'bg-emerald-500 text-slate-950 border-emerald-600';
+            } else {
+              cls += 'bg-rose-500 text-white border-rose-600';
+            }
+          } else {
+            cls += 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+          }
+
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = cls;
+          pill.textContent = id;
+          if (isBookmarked) {
+            const dot = document.createElement('span');
+            dot.className = 'w-2 h-2 rounded-full bg-amber-400 border border-slate-900 absolute -top-0.5 -right-0.5';
+            pill.appendChild(dot);
+          }
+          pill.addEventListener('click', () => {
+            setIndex(idx);
+            saveState();
+            renderQuestion();
+            document.getElementById('gridModal').classList.add('hidden');
+          });
+          grid.appendChild(pill);
+        });
+      });
+    }
+
+    // ================= SCORECARD =================
+    function countUp(el, target, suffix = '') {
+      const dur = 650;
+      const t0 = performance.now();
+      function tick(now) {
+        const p = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(target * eased) + suffix;
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function openResultsModal() {
+      let totalCorrect = 0;
+      let totalWrong = 0;
+      const unitStats = {
+        1: { name: 'Unit 1 (Qs 1–100)', attempted: 0, correct: 0 },
+        2: { name: 'Unit 2 (Qs 101–230)', attempted: 0, correct: 0 },
+        3: { name: 'Unit 3 (Qs 231–330)', attempted: 0, correct: 0 }
+      };
+      const attemptedItems = [];
+
+      QUESTION_BANK.forEach(q => {
+        const [id, unit, text, opts, correctIdx] = q;
+        const ans = state.answers[id];
+        if (ans !== undefined) {
+          const isRight = ans === correctIdx;
+          unitStats[unit].attempted++;
+          if (isRight) { totalCorrect++; unitStats[unit].correct++; }
+          else totalWrong++;
+          attemptedItems.push({ id, unit, text, userAnsText: opts[ans], correctAnsText: opts[correctIdx], isRight });
+        }
+      });
+
+      const attemptedCount = totalCorrect + totalWrong;
+      const pct = attemptedCount > 0 ? Math.round((totalCorrect / attemptedCount) * 100) : 0;
+
+      document.getElementById('resAttempted').textContent = `${attemptedCount}/330`;
+      countUp(document.getElementById('resCorrect'), totalCorrect);
+      countUp(document.getElementById('resWrong'), totalWrong);
+      countUp(document.getElementById('resPercent'), pct, '%');
+
+      const breakdownEl = document.getElementById('unitBreakdownContainer');
+      breakdownEl.innerHTML = '';
+      [1, 2, 3].forEach(u => {
+        const st = unitStats[u];
+        const uPct = st.attempted > 0 ? Math.round((st.correct / st.attempted) * 100) : 0;
+        breakdownEl.innerHTML += `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span>${st.name}</span>
+              <span class="font-mono">${st.correct}/${st.attempted} (${uPct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-700" style="width: ${uPct}%"></div>
+            </div>
+          </div>
+        `;
+      });
+
+      const reviewEl = document.getElementById('reviewListContainer');
+      if (attemptedItems.length === 0) {
+        reviewEl.innerHTML = '<p class="text-xs text-slate-500 py-4 text-center">Answer some questions first to review them here!</p>';
+      } else {
+        reviewEl.innerHTML = attemptedItems.map(item => `
+          <div class="p-3 rounded-xl border text-xs ${item.isRight ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30' : 'border-rose-200 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/30'}">
+            <div class="flex items-center justify-between font-extrabold mb-1">
+              <span class="font-mono">Q#${item.id} • Unit ${item.unit}</span>
+              <span class="${item.isRight ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${item.isRight ? '✓ Correct' : '✕ Missed'}</span>
+            </div>
+            <p class="text-slate-900 dark:text-slate-100 font-semibold mb-1">${escapeHtml(item.text)}</p>
+            <p class="text-slate-600 dark:text-slate-400">Your pick: <span class="font-bold">${escapeHtml(item.userAnsText)}</span></p>
+            ${!item.isRight ? `<p class="text-emerald-700 dark:text-emerald-400 mt-0.5">Answer: <span class="font-bold">${escapeHtml(item.correctAnsText)}</span></p>` : ''}
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('resultsModal').classList.remove('hidden');
+    }
+
+    // ================= SESSIONS UI =================
+    function openSessionsModal() {
+      renderSessionsList();
+      document.getElementById('sessionsModal').classList.remove('hidden');
+      switchSessionsTab('create');
+      updateDraftUI();
+    }
+
+    function switchSessionsTab(tab) {
+      const isCreate = tab === 'create';
+      document.getElementById('sessionCreatePanel').classList.toggle('hidden', !isCreate);
+      document.getElementById('sessionListPanel').classList.toggle('hidden', isCreate);
+      document.getElementById('sessionsTabCreate').className = isCreate
+        ? 'flex-1 px-3 py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-amber-300 dark:bg-amber-400 dark:text-slate-950 transition'
+        : 'flex-1 px-3 py-2 rounded-lg text-xs font-extrabold text-slate-600 dark:text-slate-400 transition';
+      document.getElementById('sessionsTabList').className = !isCreate
+        ? 'flex-1 px-3 py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-amber-300 dark:bg-amber-400 dark:text-slate-950 transition'
+        : 'flex-1 px-3 py-2 rounded-lg text-xs font-extrabold text-slate-600 dark:text-slate-400 transition';
+    }
+
+    function sessionPoolFor(units) {
+      return QUESTION_BANK.filter(q => units.includes(q[1]));
+    }
+
+    function updateDraftUI() {
+      document.querySelectorAll('.unit-chip').forEach(chip => {
+        const on = sessionDraft.units.includes(Number(chip.dataset.unit));
+        chip.className = on
+          ? 'unit-chip btn-press px-3.5 py-2 rounded-xl text-xs font-extrabold chip-active'
+          : 'unit-chip btn-press px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300';
+      });
+      document.querySelectorAll('.scope-chip').forEach(chip => {
+        const on = sessionDraft.scope === chip.dataset.scope;
+        chip.className = on
+          ? 'scope-chip btn-press px-3.5 py-2 rounded-xl text-xs font-extrabold chip-active'
+          : 'scope-chip btn-press px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300';
+      });
+      document.getElementById('scopeCountBox').classList.toggle('hidden', sessionDraft.scope !== 'count');
+      document.getElementById('scopeRangeBox').classList.toggle('hidden', sessionDraft.scope !== 'range');
+
+      const pBtn = document.getElementById('sessionModePracticeBtn');
+      const eBtn = document.getElementById('sessionModeExamBtn');
+      if (sessionDraft.mode === 'practice') {
+        pBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-amber-300 dark:bg-amber-400 dark:text-slate-950 transition';
+        eBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 dark:text-slate-400 transition';
+      } else {
+        eBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-900 text-amber-300 dark:bg-amber-400 dark:text-slate-950 transition';
+        pBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 dark:text-slate-400 transition';
+      }
+
+      const pool = sessionPoolFor(sessionDraft.units);
+      document.getElementById('sessionPoolInfo').textContent = `Pool: ${pool.length} questions across selected units`;
+    }
+
+    function buildSessionQuestionIds() {
+      let pool = sessionPoolFor(sessionDraft.units);
+      if (sessionDraft.scope === 'range') {
+        const rs = parseInt(document.getElementById('sessionRangeStart').value, 10) || 1;
+        const re = parseInt(document.getElementById('sessionRangeEnd').value, 10) || 330;
+        pool = pool.filter(q => q[0] >= Math.min(rs, re) && q[0] <= Math.max(rs, re));
+      }
+      let ids = pool.map(q => q[0]);
+      if (sessionDraft.scope === 'count') {
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        const n = Math.max(1, parseInt(document.getElementById('sessionCountInput').value, 10) || 10);
+        ids = ids.slice(0, Math.min(n, ids.length));
+      } else if (sessionDraft.shuffle) {
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+      }
+      return ids;
+    }
+
+    function defaultSessionName() {
+      const unitsLabel = sessionDraft.units.length === 3 ? 'All Units' : sessionDraft.units.map(u => `U${u}`).join('+');
+      const scopeLabel = sessionDraft.scope === 'count' ? 'Quick Drill' : sessionDraft.scope === 'range' ? 'Range Drill' : 'Full Run';
+      return `${unitsLabel} ${scopeLabel}`;
+    }
+
+    function createSession() {
+      SoundFX.init();
+      if (sessionDraft.units.length === 0) {
+        showToast('⚠️ Select at least one unit');
+        SoundFX.wrong();
+        return;
+      }
+      const ids = buildSessionQuestionIds();
+      if (ids.length === 0) {
+        showToast('⚠️ No questions match that selection');
+        SoundFX.wrong();
+        return;
+      }
+      const name = document.getElementById('sessionNameInput').value.trim() || defaultSessionName();
+      const rs = sessionDraft.scope === 'range' ? (parseInt(document.getElementById('sessionRangeStart').value, 10) || 1) : null;
+      const re = sessionDraft.scope === 'range' ? (parseInt(document.getElementById('sessionRangeEnd').value, 10) || 330) : null;
+
+      const session = {
+        id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36),
+        name,
+        units: [...sessionDraft.units],
+        scope: sessionDraft.scope,
+        count: sessionDraft.scope === 'count' ? ids.length : null,
+        rangeStart: rs,
+        rangeEnd: re,
+        mode: sessionDraft.mode,
+        shuffle: sessionDraft.shuffle,
+        questionIds: ids,
+        answers: {},
+        orderMap: {},
+        bookmarks: [],
+        index: 0,
+        createdAt: Date.now(),
+        completed: false
+      };
+      state.sessions.push(session);
+      saveState();
+      SoundFX.pop();
+      document.getElementById('sessionsModal').classList.add('hidden');
+      document.getElementById('sessionNameInput').value = '';
+      showToast(`🎯 "${name}" — ${ids.length} questions. Go!`);
+      enterSession(session.id);
+      triggerConfetti({ originX: 0.5, originY: 0.3, count: 25, power: 0.8 });
+    }
+
+    function renderSessionsList() {
+      const container = document.getElementById('sessionsListContainer');
+      if (state.sessions.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10">
+            <div class="text-3xl mb-2">🎯</div>
+            <p class="text-sm font-extrabold text-slate-900 dark:text-white mb-1">No sessions yet</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Create your first custom practice session from the <b>New Session</b> tab. Sessions are saved on this device, even after you close the page.</p>
+          </div>`;
+        return;
+      }
+      container.innerHTML = state.sessions.slice().reverse().map(s => {
+        const total = s.questionIds.length;
+        const answered = Object.keys(s.answers).length;
+        let correct = 0, missed = 0;
+        s.questionIds.forEach(id => {
+          const q = getQuestionById(id);
+          if (q && s.answers[id] !== undefined) { if (s.answers[id] === q[4]) correct++; else missed++; }
+        });
+        const pct = total ? Math.round((answered / total) * 100) : 0;
+        const isActive = s.id === state.activeSessionId;
+        return `
+          <div class="p-4 rounded-2xl border-2 ${isActive ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60'} animate-pop">
+            <div class="flex items-start justify-between gap-3 mb-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(s.name)}</span>
+                  ${s.completed ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold">DONE</span>' : ''}
+                  ${isActive ? '<span class="px-2 py-0.5 rounded-full bg-indigo-500 text-white text-[10px] font-extrabold">LIVE</span>' : ''}
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
+                  ${s.units.map(u => `U${u}`).join(' ')} • ${s.mode === 'practice' ? 'Practice' : 'Exam'} • ${total} Qs
+                  ${s.scope === 'count' ? ` (random ${s.count})` : s.scope === 'range' ? ` (Q${s.rangeStart}–${s.rangeEnd})` : ' (all)'}
+                </p>
+              </div>
+              <span class="font-mono text-xs font-extrabold text-slate-500 dark:text-slate-400 shrink-0">${answered}/${total}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
+              <div class="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button data-action="start" data-id="${s.id}" class="btn-press px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">${answered > 0 && !s.completed ? '▶ Resume' : '▶ Start'}</button>
+              ${missed > 0 ? `<button data-action="retry" data-id="${s.id}" class="btn-press px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-extrabold">🔁 Retry ${missed} missed</button>` : ''}
+              <button data-action="delete" data-id="${s.id}" class="btn-press px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-extrabold ml-auto">🗑</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      container.querySelectorAll('button[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.init(); SoundFX.click();
+          const id = btn.dataset.id;
+          const s = state.sessions.find(x => x.id === id);
+          if (!s) return;
+          if (btn.dataset.action === 'start') {
+            document.getElementById('sessionsModal').classList.add('hidden');
+            enterSession(id);
+          } else if (btn.dataset.action === 'retry') {
+            const missed = sessionMissedIds(s);
+            if (missed.length === 0) return;
+            s.questionIds = missed;
+            s.answers = {};
+            s.orderMap = {};
+            s.index = 0;
+            s.completed = false;
+            saveState();
+            document.getElementById('sessionsModal').classList.add('hidden');
+            showToast(`🔁 Retrying ${missed.length} missed questions`);
+            enterSession(id);
+          } else if (btn.dataset.action === 'delete') {
+            state.sessions = state.sessions.filter(x => x.id !== id);
+            if (state.activeSessionId === id) {
+              state.activeSessionId = null;
+              currentSession = null;
+              renderQuestion();
+            }
+            saveState();
+            updateStatsUI();
+            renderSessionsList();
+            showToast('Session deleted');
+          }
+        });
+      });
+    }
+
+    function openSessionDoneModal() {
+      if (!currentSession) return;
+      const s = currentSession;
+      const total = s.questionIds.length;
+      let correct = 0;
+      const reviewItems = [];
+      s.questionIds.forEach(id => {
+        const q = getQuestionById(id);
+        if (!q) return;
+        const ans = s.answers[id];
+        const isRight = ans !== undefined && ans === q[4];
+        if (isRight) correct++;
+        reviewItems.push({ id, text: q[2], correctAnsText: q[3][q[4]], isRight, answered: ans !== undefined });
+      });
+      const pct = total ? Math.round((correct / total) * 100) : 0;
+      document.getElementById('sessionDoneName').textContent = `${s.name} • ${total} questions`;
+      countUp(document.getElementById('sessionDoneScore'), 0);
+      document.getElementById('sessionDoneScore').textContent = `${correct}/${total}`;
+      document.getElementById('sessionDonePct').textContent = `${pct}%`;
+      let msg = pct === 100 ? '🏆 Flawless! Every single one correct!' : pct >= 80 ? '🌟 Excellent work — nearly there!' : pct >= 50 ? '💪 Solid effort — review the misses and go again!' : '📚 Keep grinding — retry the missed ones!';
+      document.getElementById('sessionDoneMsg').textContent = msg;
+      document.getElementById('sessionDoneReview').innerHTML = reviewItems.map(item => `
+        <div class="p-3 rounded-xl border text-xs ${item.isRight ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30' : 'border-rose-200 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/30'}">
+          <div class="flex items-center justify-between font-extrabold mb-1">
+            <span class="font-mono">Q#${item.id}</span>
+            <span class="${item.isRight ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${item.isRight ? '✓ Correct' : item.answered ? '✕ Missed' : '— Skipped'}</span>
+          </div>
+          <p class="text-slate-900 dark:text-slate-100 font-semibold mb-1">${escapeHtml(item.text)}</p>
+          ${!item.isRight ? `<p class="text-emerald-700 dark:text-emerald-400">Answer: <span class="font-bold">${escapeHtml(item.correctAnsText)}</span></p>` : ''}
+        </div>`).join('');
+      document.getElementById('sessionDoneRetryMissedBtn').disabled = sessionMissedIds(s).length === 0;
+      document.getElementById('sessionDoneModal').classList.remove('hidden');
+    }
+
+    // ================= SHARE & LINKS =================
+    function getCleanBaseUrl() {
+      const url = new URL(window.location.href);
+      url.search = '';
+      return url.toString();
+    }
+
+    function openShareModal() {
+      document.getElementById('shareUrlInput').value = getCleanBaseUrl();
+      let correct = 0, attempted = 0;
+      QUESTION_BANK.forEach(q => {
+        if (state.answers[q[0]] !== undefined) {
+          attempted++;
+          if (state.answers[q[0]] === q[4]) correct++;
+        }
+      });
+      document.getElementById('currentScorePreview').textContent = `Current Score: ${correct}/${attempted}`;
+      document.getElementById('shareModal').classList.remove('hidden');
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const tempInput = document.createElement('input');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Could not copy automatically — select the link box above.');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    async function shareViaWebOrClipboard(shareUrl, shareText) {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'HU1006-1 IPR Interactive Quiz', text: shareText, url: shareUrl });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      copyTextToClipboard(`${shareText} ${shareUrl}`, '📋 Quiz link copied! Ready to paste to friends.');
+    }
+
+    function downloadStandaloneHtml() {
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'IPR_Quiz_HU1006.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('⬇️ Downloaded standalone HTML quiz!');
+    }
+
+    // ================= EVENTS =================
+    function bindEvents() {
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        SoundFX.init(); SoundFX.toggle();
+        state.darkMode = !state.darkMode;
+        applyTheme();
+        saveState();
+      });
+
+      document.getElementById('soundToggle').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        if (state.soundEnabled) { SoundFX.init(); SoundFX.toggle(); }
+        applySoundUI();
+        saveState();
+        showToast(state.soundEnabled ? '🔊 Sound effects on' : '🔇 Sound effects off');
+      });
+
+      document.getElementById('dismissChallengeBtn').addEventListener('click', () => {
+        document.getElementById('challengeBanner').classList.add('hidden');
+      });
+
+      document.getElementById('toggleToolsBtn').addEventListener('click', () => {
+        SoundFX.init(); SoundFX.click();
+        document.getElementById('toolsDrawer').classList.toggle('hidden');
+      });
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.init(); SoundFX.click();
+          if (currentSession) exitSession(false);
+          state.filter = btn.dataset.filter;
+          state.currentIndex = 0;
+          rebuildFilteredQuestions();
+          saveState();
+          updateStatsUI();
+          renderQuestion();
+        });
+      });
+
+      document.getElementById('modePracticeBtn').addEventListener('click', () => {
+        state.mode = 'practice'; saveState(); updateStatsUI(); renderQuestion();
+      });
+
+      document.getElementById('modeExamBtn').addEventListener('click', () => {
+        state.mode = 'exam'; saveState(); updateStatsUI(); renderQuestion();
+      });
+
+      const shuffleOptEl = document.getElementById('shuffleOptionsToggle');
+      shuffleOptEl.checked = state.shuffleOptions;
+      shuffleOptEl.addEventListener('change', (e) => {
+        state.shuffleOptions = e.target.checked;
+        if (state.shuffleOptions) state.optionOrderMap = {};
+        saveState();
+        renderQuestion();
+      });
+
+      const shuffleQEl = document.getElementById('shuffleQuestionsToggle');
+      shuffleQEl.checked = state.shuffleQuestions;
+      shuffleQEl.addEventListener('change', (e) => {
+        state.shuffleQuestions = e.target.checked;
+        state.currentIndex = 0;
+        rebuildFilteredQuestions();
+        saveState();
+        renderQuestion();
+      });
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        state.currentIndex = 0;
+        rebuildFilteredQuestions();
+        renderQuestion();
+      });
+
+      document.getElementById('applyRangeBtn').addEventListener('click', () => {
+        const s = parseInt(document.getElementById('rangeStart').value, 10) || 1;
+        const e2 = parseInt(document.getElementById('rangeEnd').value, 10) || 330;
+        state.rangeStart = Math.max(1, Math.min(330, s));
+        state.rangeEnd = Math.max(state.rangeStart, Math.min(330, e2));
+        document.getElementById('rangeStart').value = state.rangeStart;
+        document.getElementById('rangeEnd').value = state.rangeEnd;
+        state.currentIndex = 0;
+        rebuildFilteredQuestions();
+        saveState();
+        renderQuestion();
+        showToast(`Showing Q#${state.rangeStart} to Q#${state.rangeEnd}`);
+      });
+
+      document.getElementById('bookmarkBtn').addEventListener('click', () => {
+        if (currentList().length === 0) return;
+        const qId = currentList()[currentIndex()][0];
+        const idx = state.bookmarks.indexOf(qId);
+        SoundFX.init();
+        if (idx >= 0) {
+          state.bookmarks.splice(idx, 1);
+          SoundFX.click();
+          showToast('Removed from Saved');
+        } else {
+          state.bookmarks.push(qId);
+          SoundFX.pop();
+          showToast('★ Question Saved');
+        }
+        saveState();
+        updateStatsUI();
+        renderQuestion();
+      });
+
+      document.getElementById('clearAnswerBtn').addEventListener('click', () => {
+        if (currentList().length === 0) return;
+        const qId = currentList()[currentIndex()][0];
+        if (currentSession) delete currentSession.answers[qId];
+        delete state.answers[qId];
+        saveState();
+        updateStatsUI();
+        renderQuestion();
+      });
+
+      const goPrev = () => {
+        if (currentIndex() > 0) { setIndex(currentIndex() - 1); saveState(); renderQuestion(); }
+      };
+      const goNext = () => {
+        if (currentIndex() < currentList().length - 1) { setIndex(currentIndex() + 1); saveState(); renderQuestion(); }
+      };
+
+      document.getElementById('prevBtnDesktop').addEventListener('click', goPrev);
+      document.getElementById('nextBtnDesktop').addEventListener('click', goNext);
+      document.getElementById('prevBtnMobile').addEventListener('click', goPrev);
+      document.getElementById('nextBtnMobile').addEventListener('click', goNext);
+
+      let touchStartX = 0, touchStartY = 0;
+      const quizCard = document.getElementById('quizCard');
+      quizCard.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+        touchStartY = e.changedTouches[0].screenY;
+      }, { passive: true });
+      quizCard.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].screenX - touchStartX;
+        const dy = e.changedTouches[0].screenY - touchStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) goNext(); else goPrev();
+        }
+      }, { passive: true });
+
+      document.addEventListener('keydown', (e) => {
+        if (document.activeElement.tagName === 'INPUT') return;
+        if (e.key === 'ArrowRight') goNext();
+        if (e.key === 'ArrowLeft') goPrev();
+        if (['1', '2', '3', '4'].includes(e.key) && currentList().length > 0) {
+          const btns = document.querySelectorAll('#optionsContainer .option-btn');
+          const visualIdx = Number(e.key) - 1;
+          if (btns[visualIdx]) btns[visualIdx].click();
+        }
+      });
+
+      document.getElementById('openGridModalMobile').addEventListener('click', () => {
+        document.getElementById('gridModal').classList.remove('hidden');
+      });
+      document.getElementById('closeGridModalBtn').addEventListener('click', () => {
+        document.getElementById('gridModal').classList.add('hidden');
+      });
+
+      document.getElementById('openSessionsBtn').addEventListener('click', () => {
+        SoundFX.init(); SoundFX.pop();
+        openSessionsModal();
+      });
+      document.getElementById('closeSessionsModalBtn').addEventListener('click', () => {
+        document.getElementById('sessionsModal').classList.add('hidden');
+      });
+      document.getElementById('sessionsTabCreate').addEventListener('click', () => switchSessionsTab('create'));
+      document.getElementById('sessionsTabList').addEventListener('click', () => switchSessionsTab('list'));
+
+      document.querySelectorAll('.unit-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          SoundFX.init(); SoundFX.click();
+          const u = Number(chip.dataset.unit);
+          if (sessionDraft.units.includes(u)) sessionDraft.units = sessionDraft.units.filter(x => x !== u);
+          else sessionDraft.units.push(u);
+          updateDraftUI();
+        });
+      });
+      document.querySelectorAll('.scope-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          SoundFX.init(); SoundFX.click();
+          sessionDraft.scope = chip.dataset.scope;
+          updateDraftUI();
+        });
+      });
+      document.getElementById('sessionModePracticeBtn').addEventListener('click', () => {
+        sessionDraft.mode = 'practice'; updateDraftUI();
+      });
+      document.getElementById('sessionModeExamBtn').addEventListener('click', () => {
+        sessionDraft.mode = 'exam'; updateDraftUI();
+      });
+      document.getElementById('sessionShuffleToggle').addEventListener('change', (e) => {
+        sessionDraft.shuffle = e.target.checked;
+      });
+      document.getElementById('createSessionBtn').addEventListener('click', createSession);
+      document.getElementById('exitSessionBtn').addEventListener('click', () => exitSession(true));
+      document.getElementById('sessionDoneCloseBtn').addEventListener('click', () => {
+        document.getElementById('sessionDoneModal').classList.add('hidden');
+        exitSession(false);
+      });
+      document.getElementById('sessionDoneRetryMissedBtn').addEventListener('click', () => {
+        if (!currentSession) return;
+        const missed = sessionMissedIds(currentSession);
+        if (missed.length === 0) return;
+        currentSession.questionIds = missed;
+        currentSession.answers = {};
+        currentSession.orderMap = {};
+        currentSession.index = 0;
+        currentSession.completed = false;
+        saveState();
+        document.getElementById('sessionDoneModal').classList.add('hidden');
+        showToast(`🔁 Retrying ${missed.length} missed questions`);
+        renderQuestion();
+      });
+
+      document.getElementById('openShareModalBtn').addEventListener('click', () => {
+        SoundFX.init(); SoundFX.click();
+        openShareModal();
+      });
+      document.getElementById('closeShareModalBtn').addEventListener('click', () => {
+        document.getElementById('shareModal').classList.add('hidden');
+      });
+      document.getElementById('copyBaseLinkBtn').addEventListener('click', () => {
+        copyTextToClipboard(getCleanBaseUrl(), '📋 Quiz link copied! Ready to send to friends.');
+      });
+      document.getElementById('nativeShareBtn').addEventListener('click', () => {
+        shareViaWebOrClipboard(getCleanBaseUrl(), 'Test yourself on all 330 HU1006-1 IPR questions (Units 1, 2 & 3)!');
+      });
+      document.getElementById('shareChallengeBtn').addEventListener('click', () => {
+        const name = document.getElementById('challengerNameInput').value.trim() || 'a friend';
+        let correct = 0, attempted = 0;
+        QUESTION_BANK.forEach(q => {
+          if (state.answers[q[0]] !== undefined) {
+            attempted++;
+            if (state.answers[q[0]] === q[4]) correct++;
+          }
+        });
+        const challengeUrl = new URL(getCleanBaseUrl());
+        challengeUrl.searchParams.set('challenge', name);
+        if (attempted > 0) challengeUrl.searchParams.set('score', `${correct}/${attempted}`);
+        if (['1', '2', '3'].includes(state.filter)) challengeUrl.searchParams.set('unit', state.filter);
+        const msg = attempted > 0
+          ? `🏆 ${name} scored ${correct}/${attempted} on the HU1006-1 IPR Quiz! Can you beat it?`
+          : `🚀 ${name} challenged you to the HU1006-1 IPR 330-Question Quiz!`;
+        shareViaWebOrClipboard(challengeUrl.toString(), msg);
+      });
+      document.getElementById('downloadHtmlBtn').addEventListener('click', downloadStandaloneHtml);
+
+      document.getElementById('headerScoreBtn').addEventListener('click', openResultsModal);
+      document.getElementById('viewResultsBtn').addEventListener('click', openResultsModal);
+      document.getElementById('openScorecardDesktop').addEventListener('click', openResultsModal);
+      document.getElementById('openScorecardMobile').addEventListener('click', openResultsModal);
+      document.getElementById('closeModalBtn').addEventListener('click', () => {
+        document.getElementById('resultsModal').classList.add('hidden');
+      });
+      document.getElementById('shareFromScorecardBtn').addEventListener('click', () => {
+        document.getElementById('resultsModal').classList.add('hidden');
+        openShareModal();
+      });
+      document.getElementById('practiceMissedFromModalBtn').addEventListener('click', () => {
+        document.getElementById('resultsModal').classList.add('hidden');
+        if (currentSession) exitSession(false);
+        state.filter = 'missed';
+        state.mode = 'practice';
+        state.currentIndex = 0;
+        rebuildFilteredQuestions();
+        saveState();
+        updateStatsUI();
+        renderQuestion();
+      });
+
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        state.filter = 'all';
+        state.searchQuery = '';
+        state.rangeStart = 1;
+        state.rangeEnd = 330;
+        document.getElementById('searchInput').value = '';
+        document.getElementById('rangeStart').value = '';
+        document.getElementById('rangeEnd').value = '';
+        state.currentIndex = 0;
+        rebuildFilteredQuestions();
+        saveState();
+        updateStatsUI();
+        renderQuestion();
+      });
+
+      document.getElementById('resetProgressBtn').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.remove('hidden');
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+      });
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        state.answers = {};
+        state.bookmarks = [];
+        state.optionOrderMap = {};
+        state.streak = 0;
+        state.currentIndex = 0;
+        state.filter = 'all';
+        state.sessions = [];
+        state.activeSessionId = null;
+        currentSession = null;
+        rebuildFilteredQuestions();
+        saveState();
+        updateStatsUI();
+        renderQuestion();
+        document.getElementById('confirmModal').classList.add('hidden');
+        showToast('All progress reset');
+      });
+
+      document.addEventListener('pointerdown', () => SoundFX.init(), { once: true });
+    }
+
+    // ================= BOOT =================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
+      applySoundUI();
+      checkChallengeParams();
+      rebuildFilteredQuestions();
+      bindEvents();
+      updateStatsUI();
+      if (state.activeSessionId) {
+        currentSession = getActiveSession();
+        updateSessionBanner();
+      }
+      renderQuestion();
+    });
+  </script>
+</body>
+</html>
